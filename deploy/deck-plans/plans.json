@@ -494,7 +494,7 @@
         {
           "id": "lounge_people",
           "heading": 90,
-          "facing": "Passengers"
+          "facing": "Lounge Seats"
         },
         {
           "id": "lounge_aft",
@@ -677,7 +677,7 @@
           "heading": 90,
           "forward": "b_mid_n",
           "style": "door",
-          "facing": "Starboard Wall",
+          "facing": "Corridor Ahead",
           "name": "B-Deck Main Corridor"
         },
         {
@@ -928,7 +928,7 @@
         {
           "id": "cabin_window",
           "heading": 0,
-          "facing": "Cabin Window"
+          "facing": "Sitting Area"
         },
         {
           "id": "cabin_door",
@@ -1145,7 +1145,7 @@
           "id": "tour_cells",
           "heading": 90,
           "forward": "tour_tanks",
-          "facing": "Gas Cells"
+          "facing": "The Ladder"
         },
         {
           "id": "tour_cells_s",
@@ -1223,7 +1223,7 @@
           "id": "tour_end",
           "heading": 180,
           "forward": "keel_e_s",
-          "facing": "Forward Keel"
+          "facing": "Forward Hall"
         },
         {
           "id": "tour_end_w",
@@ -1305,7 +1305,7 @@
           "id": "dining_w",
           "heading": 270,
           "style": "windows",
-          "facing": "Silk Panels",
+          "facing": "Port Windows",
           "name": "Dining Room"
         }
       ]
