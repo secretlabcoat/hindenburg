@@ -225,22 +225,29 @@ function hindenburgSceneActions() {
   });
   const figures = [...paint.querySelectorAll('.cast-figure')];
   const stand = ({
-    lounge_people: {'Damina Vontette': ['16%', '30%', '12%'], 'Snardy Vontette': ['46%', '22%', '12%']},
-    lounge_side: {'Colonel Landry Stoppard': ['2%', '46%', '0'], 'Vaunice Charles': ['50%', '46%', '0']},
-    corridor_forward: {'Manard Toxu': ['16%', '48%', '2%']},
-    promenade_side: {'Potter McNare': ['74%', '44%', '2%']},
-    office_desk: {'Helen Karens': ['20%', '50%', '2%']},
-    bar_counter: {'Oreo Malloy': ['20%', '28%', '14%']},
-    keel_walk: {'Bunny Treemont': ['70%', '40%', '6%']},
-    control_helm: {'Captain Swanson Kyle': ['14%', '36%', '2%'], 'Emilio Estavant': ['56%', '34%', '2%']}
+    lounge_people: {'Damina Vontette': ['10%', '50%', '10%', '14%'], 'Snardy Vontette': ['68%', '46%', '11%', '12%']},
+    lounge_side: {'Colonel Landry Stoppard': ['10%', '66%', '0%', '13%'], 'Vaunice Charles': ['62%', '64%', '0%', '13%']},
+    corridor_forward: {'Manard Toxu': ['7%', '66%', '1%', '14%']},
+    promenade_side: {'Potter McNare': ['70%', '64%', '2%', '14%']},
+    office_desk: {'Helen Karens': ['25%', '58%', '10%', '14%']},
+    bar_counter: {'Oreo Malloy': ['36%', '62%', '2%', '14%']},
+    keel_walk: {'Bunny Treemont': ['68%', '48%', '11%', '14%']},
+    control_helm: {'Captain Swanson Kyle': ['5%', '68%', '1%', '15%'], 'Emilio Estavant': ['63%', '64%', '1%', '14%']}
   })[view] || {};
+  const standGrade = {
+    lounge_people: 'warm', lounge_side: 'warm', corridor_forward: 'warm',
+    office_desk: 'warm', bar_counter: 'warm', promenade_side: 'sunset',
+    keel_walk: 'keel', control_helm: 'cool'
+  };
   figures.forEach((el, i) => {
     const spec = stand[el.dataset.person];
+    el.classList.remove('grade-warm', 'grade-sunset', 'grade-keel', 'grade-cool');
+    if (standGrade[view]) el.classList.add('grade-' + standGrade[view]);
     if (spec) {
       el.style.left = spec[0];
       el.style.height = spec[1];
       el.style.bottom = spec[2];
-      el.style.width = '24%';
+      el.style.width = spec[3] || '14%';
     } else {
       const count = figures.length;
       el.style.left = (count === 1 ? 40 : (i === 0 ? 24 : 58)) + '%';
@@ -848,7 +855,10 @@ function hindenburgMountDeckHud(plan) {
     line = function (name, msg, cls) {
       previousLine(name, msg, cls);
       if (cls === 'you') { playerLine = msg || ''; return; }
-      if (hindenburgCastId(name)) hindenburgOpenPortrait(name, hindenburgMood(playerLine, msg || ''));
+      if (hindenburgCastId(name)) {
+        const relayMood = (typeof window !== 'undefined' && window.hindenburgReplyMood) || '';
+        hindenburgOpenPortrait(name, hindenburgReactionMood(playerLine, msg || '', relayMood));
+      }
     };
     const previousChoose = choose;
     choose = function (name) {
@@ -1126,6 +1136,12 @@ function hindenburgDressFigure(el, name) {
   if (!id) return;
   el.classList.add('cast-figure');
   const pack = (typeof CAST_PACK === 'undefined' ? null : CAST_PACK[id]) || {};
+  if (!el.querySelector('.cast-shadow')) {
+    const shadow = document.createElement('span');
+    shadow.className = 'cast-shadow';
+    shadow.setAttribute('aria-hidden', 'true');
+    el.append(shadow);
+  }
   if (pack.fullbody) {
     let body = el.querySelector('.cast-body');
     if (!body) {
@@ -1148,6 +1164,33 @@ function hindenburgDressFigure(el, name) {
     sil.append(head, coat);
     el.append(sil);
   }
+}
+
+function hindenburgMapRelayMood(raw) {
+  const t = String(raw || '').toLowerCase().trim();
+  if (!t) return '';
+  const words = t.match(/[a-z']+/g) || [];
+  const has = key => words.some(w => w === key || w.startsWith(key));
+  const rules = [
+    ['surprised', ['surpris', 'shock', 'alarm', 'startl', 'amaz']],
+    ['sad', ['sad', 'grief', 'sorrow', 'mourn', 'somber', 'sombre', 'upset', 'tear', 'tragic', 'despair', 'unhapp']],
+    ['frown', ['frown', 'angr', 'annoy', 'hostil', 'insult', 'offend', 'irrit', 'furious', 'cross', 'stern', 'displeas', 'unfriend']],
+    ['shake', ['deny', 'refus', 'disagree', 'dismiss', 'reject', 'incredul']],
+    ['nod', ['agree', 'nod', 'assent']],
+    ['smile', ['smile', 'happy', 'happi', 'pleased', 'pleasant', 'warm', 'friend', 'amus', 'charm', 'delight', 'laugh', 'glad', 'cheer']],
+    ['idle', ['idle', 'neutral', 'calm', 'wary', 'suspic', 'curious', 'thought', 'guard', 'uneasy', 'nervous', 'tense', 'compos']]
+  ];
+  for (let i = 0; i < rules.length; i++) {
+    const mood = rules[i][0];
+    const keys = rules[i][1];
+    if (keys.some(has)) return mood;
+  }
+  if (['idle', 'smile', 'nod', 'surprised', 'frown', 'shake', 'sad'].includes(t)) return t;
+  return '';
+}
+
+function hindenburgReactionMood(playerLine, reply, relayMood) {
+  return hindenburgMapRelayMood(relayMood) || hindenburgMood(playerLine, reply);
 }
 
 function hindenburgMood(playerLine, reply) {

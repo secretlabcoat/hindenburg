@@ -184,7 +184,7 @@ style = r"""
 .photo-exit span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:#23190ee8;color:#f3e2c0;font:12px Georgia,serif;padding:3px 6px;white-space:nowrap;opacity:0;pointer-events:none}
 .photo-exit:hover span,.photo-exit:focus span{opacity:1}
 .scene .paint.has-art [data-person]{opacity:1!important;z-index:6;pointer-events:auto}
-.scene .paint.has-art [data-person].in-photo{background:transparent;filter:none}
+.scene .paint.has-art [data-person].in-photo{background:transparent}
 .scene .paint.has-art [data-person].in-photo:before,
 .scene .paint.has-art [data-person].in-photo:after{content:none!important;display:none!important}
 .scene .paint.has-art [data-person].in-photo>.exit-label{bottom:auto;top:-2px}
@@ -356,14 +356,19 @@ html,body{height:100%;overflow:hidden!important}
 .inv{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 .item{height:36px!important}
 .actbtn{display:none!important}
-#scene .cast-figure{width:15%;height:42%;bottom:1%;top:auto;background:transparent!important;filter:drop-shadow(0 6px 5px #120d0acc);z-index:6}
+#scene .cast-figure{width:15%;height:42%;bottom:1%;top:auto;background:transparent!important;filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.18) saturate(0.9) brightness(0.94);z-index:6}
+#scene .cast-figure.grade-warm{filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.18) saturate(0.9) brightness(0.94)}
+#scene .cast-figure.grade-sunset{filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.32) saturate(1.05) brightness(0.96) hue-rotate(8deg)}
+#scene .cast-figure.grade-keel{filter:drop-shadow(0 10px 6px #1a1408cc) sepia(0.22) saturate(0.8) brightness(0.88) hue-rotate(12deg)}
+#scene .cast-figure.grade-cool{filter:drop-shadow(0 10px 6px #0d1218aa) sepia(0.06) saturate(0.85) brightness(0.96) hue-rotate(-10deg)}
 #scene .cast-figure.child{width:11%;height:32%}
 #scene .cast-figure:before,#scene .cast-figure:after{content:none!important;display:none!important}
-#scene .cast-figure>span:not(.cast-silhouette):not(.exit-label){display:none}
+#scene .cast-figure>span:not(.cast-silhouette):not(.exit-label):not(.cast-shadow){display:none}
+.cast-shadow{position:absolute;left:18%;right:18%;bottom:-1%;height:10%;background:radial-gradient(ellipse at center,#120d0acc 0%,#120d0a00 70%);pointer-events:none;z-index:0}
 .cast-silhouette{position:absolute;left:0;right:0;bottom:0;height:100%;pointer-events:none}
 .cast-head{position:absolute;left:28%;width:44%;top:0;height:18%;border-radius:50%;background:#f0d2b4;box-shadow:0 0 0 2px #2a2118}
 .cast-coat{position:absolute;left:8%;right:8%;top:16%;bottom:0;background:linear-gradient(#5a4638,#241910);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);box-shadow:inset 0 -8px 0 #c4a36a}
-.cast-body{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none}
+.cast-body{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;z-index:1}
 #cast-stage{position:absolute;inset:0;z-index:8;background:#140f0c;display:flex;align-items:center;justify-content:center}
 #cast-stage[hidden]{display:none!important}
 #cast-stage img,#cast-stage video{width:100%;height:100%;object-fit:cover;object-position:center 18%}
