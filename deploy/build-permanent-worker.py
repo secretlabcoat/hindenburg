@@ -260,6 +260,7 @@ draw=function(){
   }
   return result;
 };
+window.HINDENBURG_ART=PACK;
 })();
 </script>
 """ % json.dumps(payload, separators=(',', ':'))
@@ -389,13 +390,14 @@ bgm_uri = 'data:audio/mpeg;base64,' + base64.b64encode(bgm_bytes).decode()
 
 plan = json.loads((ROOT / 'deck-plans' / 'plans.json').read_text())
 deck_js = (ROOT / 'deck-map.js').read_text()
+intro_js = (ROOT / 'intro.js').read_text()
 deck_script = (
     '<script id="deck-hud">\n'
     'const DECK_PLAN=' + json.dumps(plan, separators=(',', ':')) + ';\n'
     'const CAST_PACK=' + json.dumps(cast_pack, separators=(',', ':')) + ';\n'
     'const HINDENBURG_DOORS=' + json.dumps(DOOR_MANIFEST, separators=(',', ':')) + ';\n'
     'const HINDENBURG_BGM=' + json.dumps(bgm_uri) + ';\n'
-    + deck_js +
+    + deck_js + '\n' + intro_js +
     '\nhindenburgMountDeckHud(DECK_PLAN);\n</script>'
 )
 html = BASE.decode('utf-8')

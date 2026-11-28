@@ -54,7 +54,37 @@ assert.equal(new Set(wash.map(placeOf)).size, 1);
 assert.equal(w.eval('nodes.washroom_door.forward'), 'bdeck_corr_office');
 assert.equal(standOf(w.eval('nodes.washroom_door.forward')), 'b-north');
 
+assert.ok(w.document.querySelector('#intro-replay'), 'replay introduction on the title');
+assert.ok(w.document.querySelector('#intro-replay-settings'), 'replay introduction in settings');
 w.eval("document.querySelector('#startgame').click()");
+const intro = w.document.querySelector('#introoverlay');
+assert.ok(intro && !intro.hidden, 'intro slideshow opens after Begin Voyage');
+assert.equal(w.document.querySelector('#titleoverlay').hidden, true);
+assert.equal(w.eval('!!window.hindenburgBgmStarted'), true, 'bgm may start under the intro');
+assert.equal(intro.querySelector('#intro-title').textContent, 'The 6th of May, 1937');
+assert.equal(intro.querySelector('.intro-count').textContent, '1 of 5');
+assert.equal(intro.querySelector('#intro-back').disabled, true);
+assert.ok(intro.querySelector('.intro-hero .intro-photo'), 'setting slide reuses a ship photograph');
+intro.querySelector('#intro-next').click();
+assert.equal(intro.querySelector('.intro-count').textContent, '2 of 5');
+assert.equal(intro.querySelector('#intro-title').textContent, 'Aboard the ship');
+assert.ok(intro.querySelectorAll('.intro-maps svg').length >= 2, 'ship slide uses in-game deck maps');
+assert.equal(intro.querySelector('#intro-back').disabled, false);
+intro.querySelector('#intro-back').click();
+assert.equal(intro.querySelector('.intro-count').textContent, '1 of 5');
+intro.querySelector('#intro-next').click();
+intro.querySelector('#intro-next').click();
+assert.equal(intro.querySelector('#intro-title').textContent, 'Those aboard');
+assert.equal(intro.querySelectorAll('.intro-face img').length, 11, 'all character portraits');
+intro.querySelector('#intro-next').click();
+assert.equal(intro.querySelector('#intro-title').textContent, 'What you carry');
+assert.equal(intro.querySelectorAll('.intro-item').length, 3);
+intro.querySelector('#intro-next').click();
+assert.equal(intro.querySelector('#intro-title').textContent, 'How to go about it');
+assert.equal(intro.querySelector('#intro-next').textContent, 'Step aboard');
+intro.querySelector('#intro-next').click();
+assert.equal(intro.hidden, true, 'intro closes after the last slide');
+assert.equal(w.eval('localStorage.getItem("hindenburg_intro_seen")'), '1');
 assert.equal(w.eval('view'), 'washroom_stall');
 const bgm = w.document.querySelector('#hindenburg-bgm');
 assert.ok(bgm, 'background music element');
@@ -573,5 +603,19 @@ if (notes.length) {
   for (const n of notes) console.log('  ' + n);
 } else console.log('ARRIVAL NOTES none');
 assert.deepEqual(structural, []);
+
+// Skip and replay paths for the introduction.
+const introStayed = w.eval('view');
+w.eval('hindenburgOpenIntro({mode:"replay", restoreTitle:false})');
+assert.equal(w.document.querySelector('#introoverlay').hidden, false, 'introduction can be replayed');
+assert.equal(w.document.querySelector('#intro-title').textContent, 'The 6th of May, 1937');
+w.document.querySelector('#intro-skip').click();
+assert.equal(w.document.querySelector('#introoverlay').hidden, true, 'skip closes the introduction');
+assert.equal(w.eval('view'), introStayed, 'skipping a replay leaves the room unchanged');
+w.eval('localStorage.removeItem("hindenburg_intro_seen")');
+w.eval('hindenburgOpenIntro({mode:"start", onDone:null, restoreTitle:false})');
+w.document.querySelector('#intro-skip').click();
+assert.equal(w.document.querySelector('#introoverlay').hidden, true);
+assert.equal(w.eval('localStorage.getItem("hindenburg_intro_seen")'), '1', 'skipping the first showing still records it as seen');
 
 console.log('deck map tests passed', gameNodes.length, 'nodes', plan.decks.length, 'decks');
