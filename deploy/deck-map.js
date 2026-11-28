@@ -1027,6 +1027,208 @@ function hindenburgSpeakPrompt() {
   speaker.textContent = hindenburgSpeakLine();
 }
 
+// ---- Notebook: a paged book. Page 1 is a roster of people met; one page per person; then notes. ----
+const HINDENBURG_ROLES = {
+  'Manard Toxu': 'Chief Steward',
+  'Helen Karens': 'Purser',
+  'Captain Swanson Kyle': 'Captain',
+  'Emilio Estavant': 'First Officer',
+  'Colonel Landry Stoppard': 'Retired colonel',
+  'Vaunice Charles': 'Stage actress',
+  'Potter McNare': 'Newspaperman',
+  'Damina Vontette': 'Passenger',
+  'Snardy Vontette': 'Young passenger',
+  'Oreo Malloy': 'Barman',
+  'Bunny Treemont': 'Deckhand',
+  'The Watcher in the Rings': 'Something in the rings'
+};
+if (typeof window !== 'undefined') window.hindenburgNbPage = 0;
+
+function hindenburgMetPeople() {
+  return typeof ai === 'undefined' ? [] : Object.keys(ai).filter(n => ai[n] && ai[n].met);
+}
+
+function hindenburgNbPortrait(name) {
+  const id = typeof hindenburgCastId === 'function' ? hindenburgCastId(name) : '';
+  const pack = (typeof CAST_PACK !== 'undefined' && id && CAST_PACK[id]) || null;
+  return (pack && pack.portrait) || '';
+}
+
+function hindenburgNbCss() {
+  if (document.getElementById('nb-css')) return;
+  const css = document.createElement('style');
+  css.id = 'nb-css';
+  css.textContent = `
+#notebookModal .inventory-window{width:min(720px,96vw);max-height:92vh;display:flex;flex-direction:column}
+#notebookBody{display:flex;flex-direction:column;min-height:0;flex:1}
+.nb-book{display:flex;flex-direction:column;gap:8px;min-height:0;flex:1;touch-action:pan-y}
+.nb-pagebox{flex:1;min-height:0;overflow:auto;padding:4px 2px;background:linear-gradient(#2a2119,#1d1612);border:1px solid #8c6939;border-radius:2px;box-shadow:inset 0 0 22px #0007}
+.nb-page{padding:10px 12px;color:#eadcc4;font:14px/1.45 Georgia,serif}
+.nb-page h2{margin:0 0 8px;font:bold 17px Georgia,serif;letter-spacing:1px;color:#f4dcad;border-bottom:1px solid #8c6939;padding-bottom:5px}
+.nb-page h3{margin:12px 0 4px;font:bold 14px Georgia,serif;color:#f4dcad}
+.nb-page ul{margin:3px 0 3px 18px;padding:0}
+.nb-roster{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:10px}
+.nb-face{appearance:none;background:#211916;border:1px solid #8c6939;color:#f3e2c0;padding:6px 5px 7px;font:13px Georgia,serif;cursor:pointer;text-align:center;display:flex;flex-direction:column;gap:5px;align-items:center}
+.nb-face:hover,.nb-face:focus-visible{border-color:#f4dcad;outline:0;background:#2b211a}
+.nb-face img,.nb-face .nb-noimg{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;background:#1a1510}
+.nb-face .nb-noimg{display:flex;align-items:center;justify-content:center;font-size:34px;color:#c4ab80}
+.nb-face strong{font:bold 12.5px/1.2 Georgia,serif}
+.nb-face span.nb-role{font:11px Georgia,serif;color:#c4ab80}
+.nb-person{display:grid;grid-template-columns:minmax(110px,170px) 1fr;gap:14px;align-items:start}
+.nb-person img,.nb-person .nb-noimg{display:block;width:100%;aspect-ratio:1;object-fit:cover;object-position:top;border:1px solid #8c6939;background:#1a1510}
+.nb-person .nb-noimg{display:flex;align-items:center;justify-content:center;font-size:56px;color:#c4ab80}
+.nb-role{color:#c4ab80;font-style:italic}
+.nb-nav{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto}
+.nb-nav button{min-height:40px;min-width:84px;background:#3a2c20;border:1px solid #b28a53;color:#f3e2c0;font:14px Georgia,serif;cursor:pointer}
+.nb-nav button:disabled{opacity:.4;cursor:default}
+.nb-indicator{color:#c4ab80;font:13px Georgia,serif;text-align:center;flex:1}
+@media(max-width:560px){.nb-person{grid-template-columns:1fr}.nb-person img,.nb-person .nb-noimg{max-width:150px;margin:0 auto}.nb-roster{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:8px}}
+`;
+  document.head.append(css);
+}
+
+function hindenburgNbPages() {
+  const met = hindenburgMetPeople();
+  const pages = [{kind: 'roster', title: 'Who you have met'}];
+  met.forEach(n => pages.push({kind: 'person', name: n, title: n}));
+  pages.push({kind: 'notes', title: 'What you have learned'});
+  return pages;
+}
+
+function hindenburgNbList(card, title, items, cls) {
+  if (!items || !items.length) return;
+  const t = document.createElement('h3');
+  t.textContent = title;
+  if (cls) t.className = cls;
+  const ul = document.createElement('ul');
+  items.forEach(x => { const li = document.createElement('li'); li.textContent = x; ul.append(li); });
+  card.append(t, ul);
+}
+
+function hindenburgNbFill(page, pageEl) {
+  const h = document.createElement('h2');
+  h.textContent = page.kind === 'roster' ? '\u2756 Who you have met' : page.kind === 'notes' ? '\u2756 What you have learned' : page.name;
+  pageEl.append(h);
+  if (page.kind === 'roster') {
+    const met = hindenburgMetPeople();
+    if (!met.length) {
+      const p = document.createElement('p');
+      p.textContent = 'Nobody yet. Find someone to talk to; faces appear here as you meet them.';
+      pageEl.append(p);
+      return;
+    }
+    const grid = document.createElement('div');
+    grid.className = 'nb-roster';
+    met.forEach((n, i) => {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'nb-face';
+      b.dataset.person = n;
+      b.setAttribute('aria-label', 'Open the page for ' + n);
+      const src = hindenburgNbPortrait(n);
+      if (src) { const img = document.createElement('img'); img.src = src; img.alt = ''; b.append(img); }
+      else { const d = document.createElement('span'); d.className = 'nb-noimg'; d.textContent = '\u{1F441}'; b.append(d); }
+      const st = document.createElement('strong');
+      st.textContent = n;
+      b.append(st);
+      const role = HINDENBURG_ROLES[n];
+      if (role) { const r = document.createElement('span'); r.className = 'nb-role'; r.textContent = role; b.append(r); }
+      b.onclick = () => { window.hindenburgNbPage = i + 1; hindenburgRenderNotebook(); };
+      grid.append(b);
+    });
+    pageEl.append(grid);
+    return;
+  }
+  if (page.kind === 'person') {
+    const s = ai[page.name];
+    const wrap = document.createElement('div');
+    wrap.className = 'nb-person';
+    const src = hindenburgNbPortrait(page.name);
+    if (src) { const img = document.createElement('img'); img.src = src; img.alt = page.name; wrap.append(img); }
+    else { const d = document.createElement('span'); d.className = 'nb-noimg'; d.textContent = '\u{1F441}'; wrap.append(d); }
+    const card = document.createElement('div');
+    const role = HINDENBURG_ROLES[page.name];
+    if (role) { const r = document.createElement('div'); r.className = 'nb-role'; r.textContent = role; card.append(r); }
+    const meta = document.createElement('div');
+    meta.className = 'nb-meta';
+    meta.textContent = 'Met: ' + (s.metWhere || 'aboard') + ' \u00b7 ' + (typeof trustWord === 'function' ? trustWord(s.trust) : 'wary') + ' (' + s.trust + '/100)' + (s.mood ? ' \u00b7 mood: ' + s.mood : '');
+    card.append(meta);
+    hindenburgNbList(card, 'What you told them', s.claims);
+    hindenburgNbList(card, 'What they seem to suspect', (s.suspects || []).slice(-3));
+    hindenburgNbList(card, 'What they heard about you', s.heard, 'nb-contra');
+    const said = (s.history || []).filter(x => x && x.who === 'npc' && x.text).slice(-3).map(x => '\u201c' + x.text + '\u201d');
+    hindenburgNbList(card, 'What they have said', said);
+    if (s.secret) { const c = document.createElement('div'); c.className = 'nb-meta'; c.textContent = 'They confided: \u201c' + s.secret + '\u201d'; card.append(c); }
+    if (!(s.claims && s.claims.length) && !said.length && !(s.heard && s.heard.length) && !s.secret) {
+      const p = document.createElement('p');
+      p.textContent = 'You have only just met. Nothing to write down yet.';
+      card.append(p);
+    }
+    wrap.append(card);
+    pageEl.append(wrap);
+    return;
+  }
+  const met = new Set(hindenburgMetPeople());
+  const clues = [];
+  if (typeof ai !== 'undefined') Object.keys(ai).forEach(n => { if (met.has(n) && ai[n].secret) clues.push(((typeof SHORT !== 'undefined' && SHORT[n]) || n) + ': ' + ai[n].secret); });
+  const ul = document.createElement('ul');
+  (clues.length ? clues : ['Nothing certain yet. Talk to people and keep the notebook.']).forEach(c => { const li = document.createElement('li'); li.textContent = c; ul.append(li); });
+  pageEl.append(ul);
+  if (typeof contradictions !== 'undefined' && contradictions.length) {
+    const t = document.createElement('h3');
+    t.textContent = 'Contradictions caught';
+    const cl = document.createElement('ul');
+    contradictions.forEach(c => { const li = document.createElement('li'); li.className = 'nb-contra'; li.textContent = c; cl.append(li); });
+    pageEl.append(t, cl);
+  }
+}
+
+function hindenburgRenderNotebook() {
+  const body = document.getElementById('notebookBody');
+  if (!body) return;
+  hindenburgNbCss();
+  const pages = hindenburgNbPages();
+  let at = window.hindenburgNbPage | 0;
+  if (at < 0) at = 0;
+  if (at > pages.length - 1) at = pages.length - 1;
+  window.hindenburgNbPage = at;
+  body.innerHTML = '';
+  const book = document.createElement('div');
+  book.className = 'nb-book';
+  const box = document.createElement('div');
+  box.className = 'nb-pagebox';
+  const pageEl = document.createElement('div');
+  pageEl.className = 'nb-page';
+  pageEl.dataset.kind = pages[at].kind;
+  hindenburgNbFill(pages[at], pageEl);
+  box.append(pageEl);
+  const nav = document.createElement('div');
+  nav.className = 'nb-nav';
+  const prev = document.createElement('button');
+  prev.type = 'button'; prev.id = 'nb-prev'; prev.textContent = '\u2039 Prev'; prev.disabled = at === 0;
+  const next = document.createElement('button');
+  next.type = 'button'; next.id = 'nb-next'; next.textContent = 'Next \u203a'; next.disabled = at === pages.length - 1;
+  const ind = document.createElement('div');
+  ind.className = 'nb-indicator';
+  ind.id = 'nb-indicator';
+  ind.textContent = 'Page ' + (at + 1) + ' of ' + pages.length;
+  const go = d => { window.hindenburgNbPage = at + d; hindenburgRenderNotebook(); box.scrollTop = 0; };
+  prev.onclick = () => go(-1);
+  next.onclick = () => go(1);
+  nav.append(prev, ind, next);
+  book.append(box, nav);
+  let x0 = null, y0 = 0;
+  book.addEventListener('touchstart', e => { const t = e.changedTouches[0]; x0 = t.clientX; y0 = t.clientY; }, {passive: true});
+  book.addEventListener('touchend', e => {
+    if (x0 === null) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - x0, dy = t.clientY - y0;
+    x0 = null;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy) * 1.5) go(dx < 0 ? 1 : -1);
+  }, {passive: true});
+  body.append(book);
+}
+
 function hindenburgDismissGuide() {
   window.hindenburgGuide = {step: 2, done: true};
   document.querySelectorAll('#guidebar').forEach(el => { el.hidden = true; });
@@ -1559,52 +1761,11 @@ if (typeof document !== 'undefined') (function hindenburgPlaytest() {
     };
   }
   if (typeof renderNotebook === 'function') {
-    renderNotebook = function () {
-      const body = document.getElementById('notebookBody');
-      if (!body) return;
-      body.innerHTML = '';
-      const learned = document.createElement('div');
-      learned.className = 'nb-entry';
-      const lh = document.createElement('h3');
-      lh.textContent = 'What you have learned';
-      learned.append(lh);
-      const clues = [];
-      if (typeof ai !== 'undefined') Object.keys(ai).forEach(n => { if (ai[n].secret) clues.push((typeof SHORT !== 'undefined' && SHORT[n]) || n + ': ' + ai[n].secret); });
-      if (typeof contradictions !== 'undefined') contradictions.forEach(c => clues.push(c));
-      if (!clues.length) clues.push('Nothing certain yet. Talk to people and keep the notebook.');
-      const ul = document.createElement('ul');
-      clues.forEach(c => { const li = document.createElement('li'); li.textContent = c; ul.append(li); });
-      learned.append(ul);
-      body.append(learned);
-      const met = typeof ai === 'undefined' ? [] : Object.keys(ai).filter(n => ai[n].met);
-      if (!met.length) {
-        const empty = document.createElement('p');
-        empty.className = 'nb-entry';
-        empty.textContent = 'You have not spoken with anyone yet.';
-        body.append(empty);
-        return;
-      }
-      met.forEach(n => {
-        const s = ai[n];
-        const card = document.createElement('div');
-        card.className = 'nb-entry';
-        const h = document.createElement('h3');
-        h.textContent = n;
-        card.append(h);
-        const meta = document.createElement('div');
-        meta.className = 'nb-meta';
-        meta.textContent = 'Talked to in ' + (s.metWhere || 'the ship') + '. They ' + (typeof trustWord === 'function' ? trustWord(s.trust) : 'are wary') + '.';
-        card.append(meta);
-        if (s.claims && s.claims.length) {
-          const t = document.createElement('div');
-          t.textContent = 'What they believe you said:';
-          const list = document.createElement('ul');
-          s.claims.forEach(c => { const li = document.createElement('li'); li.textContent = c; list.append(li); });
-          card.append(t, list);
-        }
-        body.append(card);
-      });
-    };
+    renderNotebook = hindenburgRenderNotebook;
+    if (typeof openNotebook === 'function') {
+      const previousOpen = openNotebook;
+      openNotebook = function () { window.hindenburgNbPage = 0; previousOpen(); };
+    }
   }
   if (typeof updateClock === 'function' && typeof clockTime === 'function') {
     const previousClock = updateClock;

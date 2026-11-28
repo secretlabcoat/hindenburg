@@ -1,17 +1,9 @@
 /* Brief title-to-voyage introduction. Reuses in-game maps, portraits and item icons. */
 const HINDENBURG_INTRO_KEY = 'hindenburg_intro_seen';
 const HINDENBURG_INTRO_FACES = [
-  ['Manard Toxu', 'Chief Steward'],
-  ['Helen Karens', 'Purser'],
-  ['Captain Swanson Kyle', 'Captain'],
-  ['Emilio Estavant', 'First Officer'],
-  ['Colonel Landry Stoppard', ''],
-  ['Vaunice Charles', ''],
-  ['Potter McNare', 'Newspaperman'],
-  ['Damina Vontette', ''],
-  ['Snardy Vontette', ''],
-  ['Oreo Malloy', ''],
-  ['Bunny Treemont', 'Deckhand']
+  'Manard Toxu', 'Helen Karens', 'Captain Swanson Kyle', 'Emilio Estavant',
+  'Colonel Landry Stoppard', 'Vaunice Charles', 'Potter McNare', 'Damina Vontette',
+  'Snardy Vontette', 'Oreo Malloy', 'Bunny Treemont'
 ];
 const HINDENBURG_INTRO_ITEMS = [
   {name: 'Notebook', icon: '📓', desc: 'A few empty pages, waiting. It fills itself in as you meet people.'},
@@ -70,6 +62,22 @@ function hindenburgIntroDeck(deckId, marker) {
   return svg;
 }
 
+// Who the player has met: live game state in play, the saved game when the
+// introduction is replayed from the title, and nobody on a fresh voyage.
+function hindenburgIntroMet() {
+  const out = new Set();
+  if (hindenburgIntroMode === 'start') return out;
+  let source = typeof ai !== 'undefined' ? ai : null;
+  if (hindenburgIntroRestoreTitle) {
+    try {
+      const saved = JSON.parse(localStorage.getItem('hindenburg_save_v1') || 'null');
+      source = saved && saved.ai ? saved.ai : null;
+    } catch (err) { source = null; }
+  }
+  if (source) Object.keys(source).forEach(n => { if (source[n] && source[n].met) out.add(n); });
+  return out;
+}
+
 function hindenburgIntroSlides() {
   const shipSrc = hindenburgIntroArt('promenade_far') || hindenburgIntroArt('lounge_windows');
   const washSrc = hindenburgIntroArt('washroom_stall');
@@ -80,10 +88,17 @@ function hindenburgIntroSlides() {
   if (plan && plan.nodes && plan.nodes.washroom_stall) {
     marker = {node: 'washroom_stall', place: plan.nodes.washroom_stall.place};
   }
-  const faces = HINDENBURG_INTRO_FACES.map(([name, role]) => {
+  const met = hindenburgIntroMet();
+  const faces = HINDENBURG_INTRO_FACES.map(name => {
     const src = hindenburgIntroPortrait(name);
+    if (!met.has(name)) {
+      return '<figure class="intro-face is-unmet" data-unmet="1" aria-label="Someone you have not met yet">' +
+        (src ? '<img src="' + src + '" alt="">' : '<span class="intro-blank"></span>') +
+        '<figcaption><strong>?</strong></figcaption></figure>';
+    }
+    const role = (typeof HINDENBURG_ROLES !== 'undefined' && HINDENBURG_ROLES[name]) || '';
     const img = src ? '<img src="' + src + '" alt="">' : '';
-    return '<figure class="intro-face">' + img + '<figcaption><strong>' + name + '</strong>' +
+    return '<figure class="intro-face" data-met="' + name + '">' + img + '<figcaption><strong>' + name + '</strong>' +
       (role ? '<span>' + role + '</span>' : '') + '</figcaption></figure>';
   }).join('');
   const items = HINDENBURG_INTRO_ITEMS.map(item => {
@@ -112,7 +127,7 @@ function hindenburgIntroSlides() {
     },
     {
       title: 'Those aboard',
-      body: '<p>Speak with the passengers and the crew. The Chief Steward, the Purser, the Captain and the First Officer hold authority.</p>',
+      body: '<p>Speak with the passengers and the crew; faces fill in as you meet them. Somewhere aboard are a Chief Steward, a Purser, a Captain and a First Officer who hold authority.</p>',
       art: '<div class="intro-faces">' + faces + '</div>'
     },
     {
@@ -267,6 +282,10 @@ function hindenburgEnsureIntro() {
 .intro-face figcaption{display:flex;flex-direction:column;gap:1px;margin-top:4px;line-height:1.2}
 .intro-face strong{font:11px Georgia,serif;color:#f3e2c0}
 .intro-face span{font:10px Georgia,serif;color:#c4ab80}
+.intro-face.is-unmet img{filter:brightness(0) contrast(1.2);opacity:.92}
+.intro-face.is-unmet .intro-blank{display:block;width:100%;aspect-ratio:1;background:#0b0907}
+.intro-face.is-unmet{border-color:#4a3a28}
+.intro-face.is-unmet strong{color:#7b6a52}
 .intro-items{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .intro-item{background:#211916;border:1px solid #8c6939;padding:10px 8px;text-align:center}
 .intro-item-icon{font-size:36px;line-height:1.1;display:block}

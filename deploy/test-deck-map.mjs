@@ -822,4 +822,117 @@ const guideText = win => { const b = win.document.getElementById('guidebar'); re
   assert.deepEqual(drift, []);
 }
 
+
+// ---- Met-only intro people slide and the paged notebook ----
+{
+  const ALL = ['Manard Toxu', 'Helen Karens', 'Captain Swanson Kyle', 'Emilio Estavant', 'Colonel Landry Stoppard', 'Vaunice Charles', 'Potter McNare', 'Damina Vontette', 'Snardy Vontette', 'Oreo Malloy', 'Bunny Treemont'];
+  const rawBoot = async (save, clickTitle) => {
+    const d = new JSDOM(html, {runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hindenburg.secretlabcoat-0ba.workers.dev/', beforeParse(win) {
+      win.HTMLElement.prototype.scrollIntoView = function () {};
+      if (save) win.localStorage.setItem('hindenburg_save_v1', save);
+    }});
+    await sleep(60);
+    return d.window;
+  };
+  const peopleSlide = win => {
+    const intro = win.document.querySelector('#introoverlay');
+    for (let i = 0; i < 6 && intro.querySelector('#intro-title').textContent !== 'Those aboard'; i++) intro.querySelector('#intro-next').click();
+    assert.equal(intro.querySelector('#intro-title').textContent, 'Those aboard');
+    return intro;
+  };
+  // first play: everyone is a dark silhouette with no name
+  const first = await rawBoot();
+  first.document.querySelector('#startgame').click();
+  await sleep(40);
+  let slide = peopleSlide(first);
+  assert.equal(slide.querySelectorAll('.intro-face').length, 11);
+  assert.equal(slide.querySelectorAll('.intro-face.is-unmet').length, 11, 'first play: all darkened');
+  const faceText = slide.querySelector('.intro-faces').textContent.replace(/\?/g, '').trim();
+  assert.equal(faceText, '', 'no names or roles are revealed for unmet people');
+  for (const n of ALL) assert.ok(!slide.querySelector('.intro-faces').innerHTML.includes(n), n + ' is not named');
+  assert.ok(first.document.getElementById('intro-css').textContent.includes('.intro-face.is-unmet img{filter:brightness(0)'), 'portrait is darkened to near-black');
+  assert.equal(slide.querySelectorAll('.intro-face img').length, 11, 'silhouettes still use the portrait shapes');
+
+  // notebook with nobody met
+  const g = await bootGame();
+  g.eval('openNotebook()');
+  assert.equal(g.document.querySelector('#nb-indicator').textContent, 'Page 1 of 2');
+  assert.equal(g.document.querySelectorAll('.nb-face').length, 0);
+  for (const n of ALL) assert.ok(!g.document.getElementById('notebookBody').textContent.includes(n), n + ' absent from an empty notebook');
+  g.eval("document.querySelector('#closeNotebook').click()");
+
+  // meet two people
+  g.eval("view='lounge_side';busy=false;draw()");
+  g.eval("choose('Colonel Landry Stoppard')");
+  g.eval("view='corridor_forward';busy=false;draw();choose('Manard Toxu')");
+  assert.equal(g.eval("ai['Manard Toxu'].met"), true);
+  g.eval('openNotebook()');
+  const nbText = () => g.document.getElementById('notebookBody').textContent;
+  assert.equal(g.document.querySelector('#nb-indicator').textContent, 'Page 1 of 4');
+  const rosterNames = () => [...g.document.querySelectorAll('.nb-face strong')].map(e => e.textContent);
+  assert.deepEqual(rosterNames(), ['Colonel Landry Stoppard', 'Manard Toxu']);
+  assert.ok(g.document.querySelector('.nb-face img'), 'roster shows faces');
+  for (const n of ALL.filter(n => !rosterNames().includes(n))) assert.ok(!nbText().includes(n), n + ' stays out of the notebook');
+  assert.equal(g.document.querySelector('#nb-prev').disabled, true);
+  g.document.querySelector('#nb-next').click();
+  assert.equal(g.document.querySelector('.nb-page h2').textContent, 'Colonel Landry Stoppard');
+  assert.equal(g.document.querySelector('#nb-indicator').textContent, 'Page 2 of 4');
+  assert.ok(g.document.querySelector('.nb-person img'), 'person page has a portrait');
+  assert.ok(nbText().includes('Retired colonel'), 'person page shows the role');
+  g.document.querySelector('#nb-next').click();
+  assert.equal(g.document.querySelector('.nb-page h2').textContent, 'Manard Toxu');
+  g.document.querySelector('#nb-next').click();
+  assert.equal(g.document.querySelector('.nb-page').dataset.kind, 'notes');
+  assert.equal(g.document.querySelector('#nb-next').disabled, true);
+  g.document.querySelector('#nb-prev').click(); g.document.querySelector('#nb-prev').click(); g.document.querySelector('#nb-prev').click();
+  assert.equal(g.document.querySelector('.nb-page').dataset.kind, 'roster');
+  g.document.querySelectorAll('.nb-face')[1].click();
+  assert.equal(g.document.querySelector('.nb-page h2').textContent, 'Manard Toxu', 'tapping a face jumps to that person');
+  // swipe
+  const touch = (type, x) => { const e = new g.Event(type); e.changedTouches = [{clientX: x, clientY: 10}]; g.document.querySelector('.nb-book').dispatchEvent(e); };
+  touch('touchstart', 220); touch('touchend', 60);
+  assert.equal(g.document.querySelector('.nb-page').dataset.kind, 'notes', 'swipe left turns the page');
+  touch('touchstart', 60); touch('touchend', 220);
+  assert.equal(g.document.querySelector('.nb-page h2').textContent, 'Manard Toxu', 'swipe right turns back');
+  // meeting a third person adds a roster face and a page
+  g.eval("document.querySelector('#closeNotebook').click()");
+  g.eval("view='promenade_side';busy=false;draw();choose('Potter McNare')");
+  g.eval('openNotebook()');
+  assert.equal(g.document.querySelector('#nb-indicator').textContent, 'Page 1 of 5');
+  assert.ok(rosterNames().includes('Potter McNare'));
+  g.document.querySelectorAll('.nb-face')[2].click();
+  assert.equal(g.document.querySelector('.nb-page h2').textContent, 'Potter McNare');
+  g.eval("document.querySelector('#closeNotebook').click()");
+
+  // mid-game replay of the introduction reflects progress
+  g.eval('hindenburgOpenIntro({mode:"replay", restoreTitle:false})');
+  slide = peopleSlide(g);
+  assert.equal(slide.querySelectorAll('.intro-face:not(.is-unmet)').length, 3);
+  assert.equal(slide.querySelectorAll('.intro-face.is-unmet').length, 8);
+  const shown = [...slide.querySelectorAll('.intro-face:not(.is-unmet) strong')].map(e => e.textContent).sort();
+  assert.deepEqual(shown, ['Colonel Landry Stoppard', 'Manard Toxu', 'Potter McNare']);
+  assert.ok(slide.textContent.includes('Chief Steward'), 'met people show their role');
+  g.document.querySelector('#intro-skip').click();
+
+  // survives a save and reload
+  g.eval('saveGame()');
+  const save = g.localStorage.getItem('hindenburg_save_v1');
+  const g2 = await bootGame(save);
+  g2.eval('openNotebook()');
+  assert.equal(g2.document.querySelector('#nb-indicator').textContent, 'Page 1 of 5');
+  assert.deepEqual([...g2.document.querySelectorAll('.nb-face strong')].map(e => e.textContent), ['Colonel Landry Stoppard', 'Manard Toxu', 'Potter McNare']);
+  assert.ok(!g2.document.getElementById('notebookBody').textContent.includes('Helen Karens'));
+  // title replay before Continue reflects the saved progress
+  const t2 = await rawBoot(save);
+  t2.document.querySelector('#intro-replay').click();
+  slide = peopleSlide(t2);
+  assert.equal(slide.querySelectorAll('.intro-face:not(.is-unmet)').length, 3, 'title replay reads the saved game');
+  assert.equal(slide.querySelectorAll('.intro-face.is-unmet').length, 8);
+  // a title replay with no save is all dark
+  const t3 = await rawBoot();
+  t3.document.querySelector('#intro-replay').click();
+  slide = peopleSlide(t3);
+  assert.equal(slide.querySelectorAll('.intro-face.is-unmet').length, 11);
+}
+
 console.log('deck map tests passed', gameNodes.length, 'nodes', plan.decks.length, 'decks');
