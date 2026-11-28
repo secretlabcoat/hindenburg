@@ -393,9 +393,26 @@ bgm1_bytes = BGM1_PATH.read_bytes()
 bgm_uri = 'data:audio/mpeg;base64,' + base64.b64encode(bgm_bytes).decode()
 bgm1_uri = 'data:audio/mpeg;base64,' + base64.b64encode(bgm1_bytes).decode()
 
+TITLE_DIR = ROOT / 'video'
+TITLE_WEBM = TITLE_DIR / 'title-construction.webm'
+TITLE_MP4 = TITLE_DIR / 'title-construction.mp4'
+TITLE_POSTER = TITLE_DIR / 'title-construction-poster.jpg'
+for path, label in ((TITLE_WEBM, 'title-construction.webm'), (TITLE_MP4, 'title-construction.mp4'), (TITLE_POSTER, 'title-construction-poster.jpg')):
+    if not path.is_file():
+        raise SystemExit(f'missing deploy/video/{label}')
+def data_uri(path, mime):
+    return 'data:' + mime + ';base64,' + base64.b64encode(path.read_bytes()).decode()
+title_webm_bytes = TITLE_WEBM.read_bytes()
+title_mp4_bytes = TITLE_MP4.read_bytes()
+title_poster_bytes = TITLE_POSTER.read_bytes()
+title_webm_uri = data_uri(TITLE_WEBM, 'video/webm')
+title_mp4_uri = data_uri(TITLE_MP4, 'video/mp4')
+title_poster_uri = data_uri(TITLE_POSTER, 'image/jpeg')
+
 plan = json.loads((ROOT / 'deck-plans' / 'plans.json').read_text())
 deck_js = (ROOT / 'deck-map.js').read_text()
 intro_js = (ROOT / 'intro.js').read_text()
+title_js = (ROOT / 'title-bg.js').read_text()
 deck_script = (
     '<script id="deck-hud">\n'
     'const DECK_PLAN=' + json.dumps(plan, separators=(',', ':')) + ';\n'
@@ -403,7 +420,10 @@ deck_script = (
     'const HINDENBURG_DOORS=' + json.dumps(DOOR_MANIFEST, separators=(',', ':')) + ';\n'
     'const HINDENBURG_BGM1=' + json.dumps(bgm1_uri) + ';\n'
     'const HINDENBURG_BGM=' + json.dumps(bgm_uri) + ';\n'
-    + deck_js + '\n' + intro_js +
+    'const HINDENBURG_TITLE_WEBM=' + json.dumps(title_webm_uri) + ';\n'
+    'const HINDENBURG_TITLE_MP4=' + json.dumps(title_mp4_uri) + ';\n'
+    'const HINDENBURG_TITLE_POSTER=' + json.dumps(title_poster_uri) + ';\n'
+    + deck_js + '\n' + intro_js + '\n' + title_js +
     '\nhindenburgMountDeckHud(DECK_PLAN);\n</script>'
 )
 html = BASE.decode('utf-8')
@@ -440,5 +460,8 @@ MODULE.write_text(module)
 print(OUT.name, len(data), digest)
 print('bgm1', len(bgm1_bytes), hashlib.sha256(bgm1_bytes).hexdigest())
 print('bgm', len(bgm_bytes), hashlib.sha256(bgm_bytes).hexdigest())
+print('title-webm', len(title_webm_bytes), hashlib.sha256(title_webm_bytes).hexdigest())
+print('title-mp4', len(title_mp4_bytes), hashlib.sha256(title_mp4_bytes).hexdigest())
+print('title-poster', len(title_poster_bytes), hashlib.sha256(title_poster_bytes).hexdigest())
 print('cast', ', '.join(name + ':' + '/'.join(sorted((cast_pack[name].get('clips') or {})) or ['still']) for name in cast_pack))
 print('photos', len(images), 'views', len(VIEW_ART), 'unmapped', ','.join(UNMAPPED_READY))
