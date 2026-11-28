@@ -1312,7 +1312,18 @@ let hindenburgBgmEl = null;
 let hindenburgBgmStarted = false;
 let hindenburgBgmDuckCount = 0;
 let hindenburgBgmReady = false;
-if (typeof window !== 'undefined') window.hindenburgBgmStarted = false;
+let hindenburgBgmIndex = 0;
+if (typeof window !== 'undefined') {
+  window.hindenburgBgmStarted = false;
+  window.hindenburgBgmIndex = 0;
+}
+
+function hindenburgBgmTracks() {
+  const tracks = [];
+  if (typeof HINDENBURG_BGM1 === 'string' && HINDENBURG_BGM1) tracks.push(HINDENBURG_BGM1);
+  if (typeof HINDENBURG_BGM === 'string' && HINDENBURG_BGM) tracks.push(HINDENBURG_BGM);
+  return tracks;
+}
 
 function hindenburgBgmApplyVolume() {
   if (!hindenburgBgmEl) return;
@@ -1343,29 +1354,20 @@ function hindenburgRememberSound() {
   } catch (err) { /* private mode */ }
 }
 
-function hindenburgEnsureBgm() {
-  if (hindenburgBgmEl) return hindenburgBgmEl;
-  if (typeof HINDENBURG_BGM !== 'string' || !HINDENBURG_BGM) return null;
-  const el = document.createElement('audio');
-  el.id = 'hindenburg-bgm';
-  el.setAttribute('loop', '');
-  el.loop = true;
-  el.preload = 'auto';
-  el.setAttribute('aria-hidden', 'true');
-  el.src = HINDENBURG_BGM;
-  el.volume = HINDENBURG_BGM_VOLUME;
-  document.body.append(el);
-  hindenburgBgmEl = el;
-  return el;
-}
-
-function hindenburgStartBgm() {
-  const el = hindenburgEnsureBgm();
-  if (!el) return;
-  hindenburgBgmStarted = true;
-  if (typeof window !== 'undefined') window.hindenburgBgmStarted = true;
+function hindenburgBgmApplyTrack(index, autoplay) {
+  const tracks = hindenburgBgmTracks();
+  const el = hindenburgBgmEl;
+  if (!el || !tracks.length) return;
+  hindenburgBgmIndex = ((index % tracks.length) + tracks.length) % tracks.length;
+  if (typeof window !== 'undefined') window.hindenburgBgmIndex = hindenburgBgmIndex;
+  el.loop = tracks.length === 1;
+  if (el.loop) el.setAttribute('loop', '');
+  else el.removeAttribute('loop');
+  const src = tracks[hindenburgBgmIndex];
+  if (el.getAttribute('src') !== src) el.src = src;
+  if (!autoplay) return;
   const on = typeof audioOn === 'undefined' ? true : !!audioOn;
-  if (!on || document.hidden) {
+  if (!on || (typeof document !== 'undefined' && document.hidden)) {
     try { el.pause(); } catch (err) {}
     hindenburgBgmApplyVolume();
     return;
@@ -1375,6 +1377,32 @@ function hindenburgStartBgm() {
     const started = el.play && el.play();
     if (started && started.catch) started.catch(() => {});
   } catch (err) { /* autoplay or jsdom */ }
+}
+
+function hindenburgEnsureBgm() {
+  if (hindenburgBgmEl) return hindenburgBgmEl;
+  const tracks = hindenburgBgmTracks();
+  if (!tracks.length) return null;
+  const el = document.createElement('audio');
+  el.id = 'hindenburg-bgm';
+  el.preload = 'auto';
+  el.setAttribute('aria-hidden', 'true');
+  el.volume = HINDENBURG_BGM_VOLUME;
+  el.addEventListener('ended', function () {
+    hindenburgBgmApplyTrack(hindenburgBgmIndex + 1, !!hindenburgBgmStarted);
+  });
+  document.body.append(el);
+  hindenburgBgmEl = el;
+  hindenburgBgmApplyTrack(0, false);
+  return el;
+}
+
+function hindenburgStartBgm() {
+  const el = hindenburgEnsureBgm();
+  if (!el) return;
+  hindenburgBgmStarted = true;
+  if (typeof window !== 'undefined') window.hindenburgBgmStarted = true;
+  hindenburgBgmApplyTrack(hindenburgBgmIndex, true);
 }
 
 function hindenburgInstallBgm() {
