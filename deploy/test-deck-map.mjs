@@ -624,4 +624,191 @@ w.document.querySelector('#intro-skip').click();
 assert.equal(w.document.querySelector('#introoverlay').hidden, true);
 assert.equal(w.eval('localStorage.getItem("hindenburg_intro_seen")'), '1', 'skipping the first showing still records it as seen');
 
+
+// ---- Regression checks from the outside playtest review ----
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function bootGame(save, opts) {
+  const d = new JSDOM(html, {runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hindenburg.secretlabcoat-0ba.workers.dev/', beforeParse(win) {
+    win.HTMLElement.prototype.scrollIntoView = function () {};
+    if (save) win.localStorage.setItem('hindenburg_save_v1', save);
+    if (opts && opts.introSeen) win.localStorage.setItem('hindenburg_intro_seen', '1');
+  }});
+  await sleep(60);
+  const win = d.window;
+  win.document.querySelector('#startgame').click();
+  await sleep(40);
+  const intro = win.document.querySelector('#introoverlay');
+  if (intro && !intro.hidden) { win.document.querySelector('#intro-skip').click(); await sleep(40); }
+  return win;
+}
+async function idle(win) { for (let i = 0; i < 200 && win.eval('busy'); i++) await sleep(5); await sleep(5); }
+const logOf = win => win.document.querySelector('#log').textContent;
+const guideText = win => { const b = win.document.getElementById('guidebar'); return !b || b.hidden ? '' : b.querySelector('p').textContent; };
+
+// 1) the brass key opens only the crew-access door, permanently
+{
+  const g = await bootGame();
+  assert.ok(g.eval("gameItems.some(i => i.name === 'Key')"), 'player starts with the key');
+  g.eval("busy=false;view='bdeck_corr_office';draw()");
+  g.document.querySelector('#scene [data-move="locked"]').click();
+  assert.equal(g.eval('view'), 'bdeck_corr_office');
+  assert.ok(logOf(g).includes('might fit'), 'locked door hints at the key when it is not selected');
+  g.eval("hindenburgExamine({title:'Key', text:'k', icon:'K', item: gameItems.find(i => i.name === 'Key')})");
+  g.document.querySelector('#examineuse').click();
+  assert.equal(g.eval('selected'), 'Key');
+  for (const other of ['bdeck_stairs', 'bdeck_stairs_bar', 'b_cab_n', 'lounge_people']) {
+    g.eval('busy=false;view=' + JSON.stringify(other) + ';draw()');
+    const hot = g.document.querySelector('#scene [data-move="locked"]');
+    assert.ok(hot, other + ' has a locked door');
+    hot.click();
+    assert.equal(g.eval('view'), other, other + ' stays shut');
+    assert.ok(logOf(g).includes('does not fit this lock'), other + ' rattles');
+  }
+  assert.equal(g.eval('Object.keys(hindenburgUnlocked).length'), 0);
+  g.eval("busy=false;view='bdeck_corr_office';draw()");
+  g.document.querySelector('#scene [data-move="locked"]').click();
+  await idle(g);
+  assert.equal(g.eval('view'), 'b_crew_n', 'key unlocks the crew door and goes through');
+  assert.equal(g.eval('hindenburgUnlocked.bdeck_corr_office'), true);
+  assert.equal(g.eval('hindenburgLastSound'), 'unlock', 'unlock sound plays');
+  assert.ok(logOf(g).includes('The brass key turns'), 'unlock narration');
+  assert.equal(g.eval('selected'), '');
+  const saved = JSON.parse(g.localStorage.getItem('hindenburg_save_v1'));
+  assert.equal(saved.unlocked.bdeck_corr_office, true, 'unlock is saved');
+  g.eval("busy=false;view='bdeck_corr_office';draw()");
+  assert.equal(g.document.querySelector('#scene [data-move="locked"]'), null, 'opened door is not locked any more');
+  const open = g.document.querySelector('#scene [data-move="b_crew_n"]');
+  assert.ok(open, 'opened door is a normal exit');
+  const r = open.style;
+  const g2 = await bootGame(g.localStorage.getItem('hindenburg_save_v1'));
+  assert.equal(g2.eval('hindenburgUnlocked.bdeck_corr_office'), true, 'unlock survives a reload');
+  g2.eval("busy=false;view='bdeck_corr_office';draw()");
+  assert.equal(g2.document.querySelector('#scene [data-move="locked"]'), null);
+  g2.document.querySelector('#scene [data-move="b_crew_n"]').click();
+  await idle(g2);
+  assert.equal(g2.eval('view'), 'b_crew_n', 'reloaded game goes through the unlocked door');
+  // the key never gates the stairs to A deck
+  const g3 = await bootGame();
+  g3.eval("busy=false;view='bdeck_stairs';draw()");
+  g3.document.querySelector('#scene [data-move="bdeck_stairs_up"]').click();
+  await idle(g3);
+  g3.document.querySelector('#scene [data-move="corridor_left"]').click();
+  await idle(g3);
+  assert.equal(g3.eval('view'), 'corridor_left', 'A deck is reachable without the key');
+  assert.equal(g3.eval('Object.keys(hindenburgUnlocked).length'), 0);
+}
+
+// 2) the guide advances when the washroom is left, and the return line is gated on a real flag
+{
+  const g = await bootGame();
+  assert.ok(guideText(g).includes('Turn to face the door'));
+  g.eval('hindenburgReturn()');
+  assert.ok(logOf(g).includes('You have not come through a door yet'), 'line shows before any door');
+  g.eval("busy=false;view='washroom_door';draw()");
+  g.document.querySelector('#navforward').click();
+  await idle(g);
+  assert.equal(g.eval('view'), 'bdeck_corr_office');
+  assert.ok(!guideText(g).includes('Turn to face'), 'washroom hint is gone after leaving');
+  assert.ok(guideText(g).includes('stairs to A deck'));
+  assert.equal(g.eval('hindenburgDoorUsed'), true);
+  g.eval("busy=false;travel('bdeck_stairs')");
+  await idle(g);
+  g.eval("busy=false;travel('bdeck_stairs_up')");
+  await idle(g);
+  assert.equal(g.eval('hindenburgGuide.done'), true, 'guide finishes once the player has moved on');
+  assert.equal(guideText(g), '');
+  // after a reload the old line must not come back
+  const g2 = await bootGame(g.localStorage.getItem('hindenburg_save_v1'));
+  g2.eval('hindenburgPath.length = 0');
+  const before = logOf(g2).split('You have not come through a door yet').length;
+  g2.eval('hindenburgReturn()');
+  assert.equal(logOf(g2).split('You have not come through a door yet').length, before, 'no stale "not come through a door" line');
+  assert.ok(logOf(g2).includes('nowhere further back'));
+  assert.equal(guideText(g2), '', 'guide stays dismissed after reload');
+  assert.ok(g2.eval('hindenburgPath.length') === 0);
+}
+
+// 3) the guide Skip button clears the prompt and plays well with the intro slideshow
+{
+  const g = await bootGame();
+  assert.ok(guideText(g));
+  g.document.querySelector('#guideskip').click();
+  assert.equal(guideText(g), '', 'skip hides the prompt');
+  assert.equal(g.eval('hindenburgGuide.done'), true);
+  g.eval("busy=false;view='washroom_door';draw()");
+  g.document.querySelector('#navforward').click();
+  await idle(g);
+  assert.equal(guideText(g), '', 'skipped guide stays gone after moving');
+  assert.equal(JSON.parse(g.localStorage.getItem('hindenburg_save_v1')).guide.done, true, 'skip is saved');
+  g.eval('hindenburgOpenIntro({mode:"replay", restoreTitle:false})');
+  assert.equal(guideText(g), '');
+  g.document.querySelector('#intro-skip').click();
+  assert.equal(g.document.querySelector('#introoverlay').hidden, true);
+  assert.equal(guideText(g), '', 'replaying the intro does not bring the guide back');
+  assert.equal(g.eval('hindenburgGuide.done'), true);
+  // skip in the second step too, and the intro "Skip" is a different control
+  const h = await bootGame();
+  h.eval("busy=false;view='washroom_door';draw()");
+  h.document.querySelector('#navforward').click();
+  await idle(h);
+  assert.ok(guideText(h).includes('stairs to A deck'));
+  h.document.querySelector('#guideskip').click();
+  assert.equal(guideText(h), '');
+  h.eval("busy=false;view='bdeck_stairs';draw()");
+  assert.equal(guideText(h), '');
+  // a fresh voyage shows the guide again (intro already seen)
+  h.eval('localStorage.setItem("hindenburg_intro_seen","1")');
+  h.eval('newGame()');
+  await sleep(30);
+  assert.ok(guideText(h).includes('Turn to face the door'), 'new voyage restarts the guide');
+  assert.equal(h.eval('Object.keys(hindenburgUnlocked).length'), 0);
+}
+
+// 4) view label, minimap marker and place name stay in sync after every move and turn
+{
+  const g = await bootGame();
+  const planNodes = g.eval('hindenburgPlan').nodes;
+  const places = g.eval('hindenburgPlan').places;
+  const drift = [];
+  const sync = tag => {
+    const v = g.eval('view');
+    const n = JSON.parse(g.eval('JSON.stringify(nodes[view])'));
+    const label = g.document.getElementById('viewlabel').textContent;
+    if (label !== n.name + ' \u00b7 ' + n.facing) drift.push(tag + ' ' + v + ' label "' + label + '"');
+    const marks = [...g.document.querySelectorAll('[data-player]')].map(e => e.getAttribute('data-node') + '/' + e.getAttribute('data-heading'));
+    if (!marks.length || marks.some(m => m !== v + '/' + planNodes[v].heading)) drift.push(tag + ' ' + v + ' marker ' + marks.join(','));
+    if (g.document.getElementById('deckhud-where').textContent !== places[planNodes[v].place].label) drift.push(tag + ' ' + v + ' place name');
+  };
+  for (const id of gameNodes) {
+    g.eval('busy=false;view=' + JSON.stringify(id) + ';draw()');
+    sync('draw');
+    for (const sel of ['#navleft', '#navright', '#navforward']) {
+      g.eval('busy=false;view=' + JSON.stringify(id) + ';draw()');
+      const b = g.document.querySelector(sel);
+      if (!b || b.disabled) continue;
+      b.click(); sync('mid ' + sel); await idle(g); sync('after ' + id + ' ' + sel);
+    }
+    for (const dest of [...g.document.querySelectorAll('#scene [data-move]')].map(el => el.dataset.move).filter(d => d && gameNodes.includes(d))) {
+      g.eval('busy=false;view=' + JSON.stringify(id) + ';draw()');
+      const el = g.document.querySelector('#scene [data-move="' + dest + '"]');
+      if (!el) continue;
+      el.click(); sync('mid tap'); await idle(g); sync('after tap ' + id + '->' + dest);
+    }
+  }
+  // Return button, ladder and a save/restore round trip
+  g.eval("busy=false;view='keel_back';draw()");
+  g.eval("ai[BUNNY].toured=true; ai['The Watcher in the Rings'].noticed=true;busy=false;view='keel_back';draw()");
+  g.document.querySelector('#scene [data-gated="climb"]').click(); await idle(g); sync('climb');
+  g.eval("busy=false;view='b_mid_n';draw()");
+  g.eval("busy=false;travel('bdeck_washroom')"); await idle(g);
+  g.eval('hindenburgReturn()'); await idle(g); sync('return');
+  const g2 = await bootGame(g.localStorage.getItem('hindenburg_save_v1'));
+  const v2 = g2.eval('view');
+  const lab2 = g2.document.getElementById('viewlabel').textContent;
+  const n2 = JSON.parse(g2.eval('JSON.stringify(nodes[view])'));
+  assert.equal(lab2, n2.name + ' \u00b7 ' + n2.facing, 'label after restore');
+  assert.equal(g2.document.querySelector('[data-player]').getAttribute('data-node'), v2, 'minimap after restore');
+  assert.deepEqual(drift, []);
+}
+
 console.log('deck map tests passed', gameNodes.length, 'nodes', plan.decks.length, 'decks');

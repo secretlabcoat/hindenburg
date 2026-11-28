@@ -404,9 +404,63 @@ function hindenburgRattle() {
   });
 }
 
+// The unmarked brass key opens exactly one painted door: the left nameplate door
+// (crew access) in the B-deck main corridor. Every other locked door rattles.
+// The stairs to A deck are never locked, so the key is a shortcut, not a gate.
+const HINDENBURG_KEY_DOORS = {
+  bdeck_corr_office: {
+    item: 'Key',
+    dest: 'b_crew_n',
+    label: 'Enter B-Deck Crew Access',
+    slot: 'exit-left door-crew',
+    text: 'The brass key turns with a dry click. The nameplate door swings in on a narrow crew passage.'
+  }
+};
+if (typeof window !== 'undefined') window.hindenburgUnlocked = window.hindenburgUnlocked || {};
+
+function hindenburgHasItem(name) {
+  return typeof gameItems !== 'undefined' && gameItems.some(item => item.name === name);
+}
+
+function hindenburgUnlockSound() {
+  window.hindenburgLastSound = 'unlock';
+  const ctx = hindenburgAudio();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const out = master || ctx.destination;
+  [[0, 1700, 0.18], [0.07, 950, 0.22], [0.2, 140, 0.32]].forEach(([when, freq, vol]) => {
+    const osc = ctx.createOscillator();
+    osc.type = when > 0.15 ? 'sine' : 'square';
+    osc.frequency.value = freq;
+    const gain = ctx.createGain();
+    gain.gain.setValueAtTime(vol, now + when);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + when + 0.09);
+    osc.connect(gain).connect(out);
+    osc.start(now + when);
+    osc.stop(now + when + 0.1);
+  });
+}
+
 function hindenburgLocked() {
+  const door = HINDENBURG_KEY_DOORS[view];
+  const holding = typeof selected !== 'undefined' ? selected : '';
+  if (door && !window.hindenburgUnlocked[view] && holding === door.item && hindenburgHasItem(door.item)) {
+    window.hindenburgUnlocked[view] = true;
+    selected = '';
+    hindenburgUnlockSound();
+    narrate(door.text);
+    if (typeof saveGame === 'function') saveGame();
+    travel(door.dest);
+    return;
+  }
   hindenburgRattle();
-  narrate('It\'s locked.');
+  if (holding === 'Key' && hindenburgHasItem('Key')) {
+    narrate('You try the brass key. It does not fit this lock.');
+  } else if (door && !window.hindenburgUnlocked[view] && hindenburgHasItem(door.item)) {
+    narrate('It\'s locked. The brass key in your pocket might fit: select it from your items, then tap the door.');
+  } else {
+    narrate('It\'s locked.');
+  }
 }
 
 function hindenburgDoorSound() {
@@ -472,7 +526,9 @@ function hindenburgInstallTravel(plan) {
     const toPlace = plan.nodes[dest] && plan.nodes[dest].place;
     if (!wrapped.skipHistory) hindenburgPath.push(view);
     const walkingForward = nodes[view] && (nodes[view].forward === dest || (document.getElementById('navforward') && document.getElementById('navforward').dataset.dest === dest));
-    if (fromPlace && toPlace && fromPlace !== toPlace) hindenburgDoorSound();
+    if (fromPlace && toPlace && fromPlace !== toPlace) { hindenburgDoorSound(); window.hindenburgDoorUsed = true; }
+    const guide = window.hindenburgGuide;
+    if (guide && !guide.done && guide.step === 0 && toPlace && toPlace !== 'washroom') guide.step = 1;
     else if (walkingForward) hindenburgFootstep();
     if (hindenburgSink && hindenburgSink !== dest) hindenburgStopWater();
     orig(dest);
@@ -485,7 +541,8 @@ function hindenburgInstallTravel(plan) {
 function hindenburgReturn() {
   if (typeof busy !== 'undefined' && busy) return;
   if (!hindenburgPath.length) {
-    narrate('You have not come through a door yet.');
+    if (window.hindenburgDoorUsed) narrate('There is nowhere further back to return to.');
+    else narrate('You have not come through a door yet.');
     return;
   }
   const prev = hindenburgPath.pop();
@@ -692,8 +749,11 @@ function hindenburgMountDeckHud(plan) {
     if (!n || !paint) return;
     const dest = n.forward && nodes[n.forward] ? n.forward : '';
     const extras = (n.doors || []).filter(d => d && d.dest && nodes[d.dest] && d.dest !== dest);
+    const keyDoor = HINDENBURG_KEY_DOORS[view];
+    const opened = !!(keyDoor && window.hindenburgUnlocked[view]);
+    if (opened && !extras.some(d => d.dest === keyDoor.dest)) extras.push({dest: keyDoor.dest, label: keyDoor.label, slot: keyDoor.slot});
     const hits = (typeof HINDENBURG_DOORS === 'undefined' ? null : HINDENBURG_DOORS[view]) || {};
-    const lockedKeys = Object.keys(hits).filter(key => key !== 'tour' && key !== 'climb' && !nodes[key]);
+    const lockedKeys = Object.keys(hits).filter(key => key !== 'tour' && key !== 'climb' && !nodes[key] && !(opened && key === 'locked'));
     if (!extras.length) {
       paint.querySelectorAll('[data-move]').forEach(el => {
         if (lockedKeys.includes(el.dataset.move)) return;
@@ -757,6 +817,11 @@ function hindenburgMountDeckHud(plan) {
     const hits = (typeof HINDENBURG_DOORS === 'undefined' ? null : HINDENBURG_DOORS[view]) || {};
     const shower = view === 'washroom_stall' ? {shower: [0.34, 0.12, 0.30, 0.70], toilet: [0.66, 0.48, 0.16, 0.32]} : {};
     const spec = Object.assign({}, hits, shower);
+    const keyDoor = HINDENBURG_KEY_DOORS[view];
+    if (keyDoor && window.hindenburgUnlocked[view] && spec.locked) {
+      spec[keyDoor.dest] = spec.locked;
+      delete spec.locked;
+    }
     const paint = document.querySelector('#scene .paint');
     const img = paint && paint.querySelector('.scene-art');
     if (!spec || !paint || !img) return;
@@ -962,6 +1027,13 @@ function hindenburgSpeakPrompt() {
   speaker.textContent = hindenburgSpeakLine();
 }
 
+function hindenburgDismissGuide() {
+  window.hindenburgGuide = {step: 2, done: true};
+  document.querySelectorAll('#guidebar').forEach(el => { el.hidden = true; });
+  document.querySelectorAll('.guide-pulse').forEach(el => el.classList.remove('guide-pulse'));
+  if (typeof saveGame === 'function') saveGame();
+}
+
 function hindenburgGuideTick() {
   let g = window.hindenburgGuide;
   if (!g) g = window.hindenburgGuide = {step: 0, done: false};
@@ -972,11 +1044,13 @@ function hindenburgGuideTick() {
     bar.id = 'guidebar';
     bar.innerHTML = '<p></p><button type="button" id="guideskip">Skip</button>';
     scene.append(bar);
-    bar.querySelector('#guideskip').onclick = () => {
-      window.hindenburgGuide = {step: 2, done: true};
-      bar.hidden = true;
-      if (typeof saveGame === 'function') saveGame();
-    };
+    bar.querySelector('#guideskip').onclick = e => { if (e) { e.stopPropagation(); e.preventDefault(); } hindenburgDismissGuide(); };
+  }
+  if (!window.hindenburgGuideSkipBound) {
+    window.hindenburgGuideSkipBound = true;
+    document.addEventListener('click', e => {
+      if (e.target && e.target.closest && e.target.closest('#guideskip')) hindenburgDismissGuide();
+    });
   }
   document.querySelectorAll('.guide-pulse').forEach(el => el.classList.remove('guide-pulse'));
   if (!bar) return;
@@ -1528,6 +1602,9 @@ if (typeof document !== 'undefined') (function hindenburgPlaytest() {
         data.guide = window.hindenburgGuide || {step: 0, done: false};
         data.visited = window.hindenburgVisited || {};
         data.visitedFace = window.hindenburgVisitedFace || {};
+        data.unlocked = window.hindenburgUnlocked || {};
+        data.path = hindenburgPath.slice(-40);
+        data.doorUsed = !!window.hindenburgDoorUsed;
         localStorage.setItem('hindenburg_save_v1', JSON.stringify(data));
       } catch (err) {}
     };
@@ -1535,16 +1612,24 @@ if (typeof document !== 'undefined') (function hindenburgPlaytest() {
   if (typeof restore === 'function') {
     const previousRestore = restore;
     restore = function (data) {
-      previousRestore(data);
+      window.hindenburgUnlocked = Object.assign({}, data.unlocked || {});
+      hindenburgPath.length = 0;
+      (data.path || []).forEach(id => { if (nodes[id]) hindenburgPath.push(id); });
+      const leftWash = !!(window.hindenburgPlan && window.hindenburgPlan.nodes[data.view] && window.hindenburgPlan.nodes[data.view].place !== 'washroom');
+      window.hindenburgDoorUsed = !!data.doorUsed || leftWash;
       window.hindenburgGuide = data.guide || {step: 2, done: true};
       window.hindenburgVisited = data.visited || {};
       window.hindenburgVisitedFace = data.visitedFace || {};
+      previousRestore(data);
     };
   }
   if (typeof newGame === 'function') {
     const previousNew = newGame;
     newGame = function () {
       window.hindenburgGuide = {step: 0, done: false};
+      window.hindenburgUnlocked = {};
+      window.hindenburgDoorUsed = false;
+      hindenburgPath.length = 0;
       window.hindenburgVisited = {};
       window.hindenburgVisitedFace = {};
       previousNew();
