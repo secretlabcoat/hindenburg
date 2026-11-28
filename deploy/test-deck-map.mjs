@@ -56,6 +56,12 @@ assert.equal(standOf(w.eval('nodes.washroom_door.forward')), 'b-north');
 
 w.eval("document.querySelector('#startgame').click()");
 assert.equal(w.eval('view'), 'washroom_stall');
+const bgm = w.document.querySelector('#hindenburg-bgm');
+assert.ok(bgm, 'background music element');
+assert.equal(bgm.loop, true);
+assert.ok((bgm.getAttribute('src') || '').startsWith('data:audio/mpeg'), 'bgm is an embedded mp3');
+assert.equal(w.eval('!!window.hindenburgBgmStarted'), true, 'bgm starts on Start Game');
+assert.ok(w.document.querySelector('#soundbtn'), 'mute toggle');
 assert.equal(w.document.querySelector('#deckhud').hidden, false);
 assert.equal(w.document.querySelector('[data-player]').getAttribute('data-marker'), 'arrow');
 assert.ok(w.document.querySelector('[data-player] line'), 'facing marker has a shaft');

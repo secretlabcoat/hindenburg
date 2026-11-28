@@ -381,9 +381,23 @@ html,body{height:100%;overflow:hidden!important}
 }
 </style>
 """
+BGM_PATH = ROOT / 'audio' / 'bgm.mp3'
+if not BGM_PATH.is_file():
+    raise SystemExit('missing deploy/audio/bgm.mp3')
+bgm_bytes = BGM_PATH.read_bytes()
+bgm_uri = 'data:audio/mpeg;base64,' + base64.b64encode(bgm_bytes).decode()
+
 plan = json.loads((ROOT / 'deck-plans' / 'plans.json').read_text())
 deck_js = (ROOT / 'deck-map.js').read_text()
-deck_script = '<script id="deck-hud">\nconst DECK_PLAN=' + json.dumps(plan, separators=(',', ':')) + ';\nconst CAST_PACK=' + json.dumps(cast_pack, separators=(',', ':')) + ';\nconst HINDENBURG_DOORS=' + json.dumps(DOOR_MANIFEST, separators=(',', ':')) + ';\n' + deck_js + '\nhindenburgMountDeckHud(DECK_PLAN);\n</script>'
+deck_script = (
+    '<script id="deck-hud">\n'
+    'const DECK_PLAN=' + json.dumps(plan, separators=(',', ':')) + ';\n'
+    'const CAST_PACK=' + json.dumps(cast_pack, separators=(',', ':')) + ';\n'
+    'const HINDENBURG_DOORS=' + json.dumps(DOOR_MANIFEST, separators=(',', ':')) + ';\n'
+    'const HINDENBURG_BGM=' + json.dumps(bgm_uri) + ';\n'
+    + deck_js +
+    '\nhindenburgMountDeckHud(DECK_PLAN);\n</script>'
+)
 html = BASE.decode('utf-8')
 if '</body>' not in html:
     raise SystemExit('baseline has no body close')
@@ -416,5 +430,6 @@ module = (
 )
 MODULE.write_text(module)
 print(OUT.name, len(data), digest)
+print('bgm', len(bgm_bytes), hashlib.sha256(bgm_bytes).hexdigest())
 print('cast', ', '.join(name + ':' + '/'.join(sorted((cast_pack[name].get('clips') or {})) or ['still']) for name in cast_pack))
 print('photos', len(images), 'views', len(VIEW_ART), 'unmapped', ','.join(UNMAPPED_READY))
