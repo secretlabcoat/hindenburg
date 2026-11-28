@@ -1508,8 +1508,8 @@ function hindenburgMood(playerLine, reply) {
 }
 
 const HINDENBURG_SOUND_KEY = 'hindenburg_sound';
-const HINDENBURG_BGM_VOLUME = 0.35;
-const HINDENBURG_BGM_DUCK = 0.08;
+const HINDENBURG_BGM_VOLUME = 0.175; // about -6 dB from the previous 0.35
+const HINDENBURG_BGM_DUCK = 0.04;
 let hindenburgBgmEl = null;
 let hindenburgBgmStarted = false;
 let hindenburgBgmDuckCount = 0;

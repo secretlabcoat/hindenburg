@@ -430,6 +430,42 @@ html = BASE.decode('utf-8')
 if '</body>' not in html:
     raise SystemExit('baseline has no body close')
 html = html.replace('</body>', style + '\n' + script + '\n' + deck_css + '\n' + deck_script + '\n</body>', 1)
+TITLE_BOOT_HEAD = (
+    '<style id="title-boot-style">'
+    'html.title-booting #titleoverlay .titlecard{visibility:hidden}'
+    '#title-boot{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 25%,#5b5146,#15110f 73%);'
+    'display:flex;align-items:center;justify-content:center;padding:20px}'
+    '#title-boot[hidden]{display:none!important}'
+    '#title-boot .title-boot-card{width:min(360px,100%);border:6px ridge #b28a53;'
+    'background:linear-gradient(#30261f,#130f0d);padding:28px 22px 24px;text-align:center;box-shadow:0 15px 50px #000}'
+    '#title-boot .title-boot-kicker{letter-spacing:4px;color:#c4ab80;font-size:11px}'
+    '#title-boot h1{font:clamp(28px,8vw,42px) Georgia,serif;letter-spacing:5px;color:#e7cf9f;margin:10px 0 16px}'
+    '#title-boot p{color:#cbb792;margin:0 0 16px;font:16px Georgia,serif}'
+    '#title-boot .title-boot-bar{height:6px;border:1px solid #a7834f;background:#1a1410;overflow:hidden}'
+    '#title-boot .title-boot-fill{display:block;height:100%;width:35%;'
+    'background:linear-gradient(90deg,#8a6840,#e7cf9f,#8a6840);background-size:200% 100%;'
+    'animation:title-boot-slide 1.2s linear infinite}'
+    '@keyframes title-boot-slide{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}'
+    '</style>'
+    '<script>document.documentElement.classList.add("title-booting");'
+    'setTimeout(function(){document.documentElement.classList.remove("title-booting");'
+    'var b=document.getElementById("title-boot");if(b){b.hidden=true;b.setAttribute("aria-busy","false");}},10000);'
+    '</script>'
+)
+TITLE_BOOT_MARKUP = (
+    '<div id="title-boot" role="status" aria-live="polite" aria-busy="true">'
+    '<div class="title-boot-card">'
+    '<div class="title-boot-kicker">AN ADVENTURE OUT OF TIME</div>'
+    '<h1>HINDENBURG</h1>'
+    '<p id="title-boot-label">Loading…</p>'
+    '<div class="title-boot-bar" aria-hidden="true"><span class="title-boot-fill"></span></div>'
+    '</div></div>'
+)
+if '</head>' not in html or '<body>' not in html:
+    raise SystemExit('baseline is missing head or body')
+if 'id="title-boot"' not in html:
+    html = html.replace('</head>', TITLE_BOOT_HEAD + '</head>', 1)
+    html = html.replace('<body>', '<body>' + TITLE_BOOT_MARKUP, 1)
 if html.count(relay.decode()) < 1:
     raise SystemExit('relay URL dropped')
 for name in OLD_BATHROOM:
