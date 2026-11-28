@@ -2031,10 +2031,23 @@ function hindenburgMountDeckHud(plan) {
     const previousLine = line;
     line = function (name, msg, cls) {
       previousLine(name, msg, cls);
-      if (cls === 'you') { playerLine = msg || ''; return; }
-      if (hindenburgCastId(name)) {
+      // One mood pick per spoken line, no timers: the player's line may
+      // startle the listener, and each NPC line sets its own expression.
+      if (cls === 'you') {
+        playerLine = msg || '';
+        const listener = typeof who === 'string' ? who : '';
+        const moved = hindenburgPlayerMood(playerLine);
+        if (listener && moved && hindenburgCastId(listener)) {
+          hindenburgLogMood('player', listener, moved, playerLine);
+          hindenburgOpenPortrait(listener, moved);
+        }
+        return;
+      }
+      if ((!cls || cls === 'npc') && hindenburgCastId(name)) {
         const relayMood = (typeof window !== 'undefined' && window.hindenburgReplyMood) || '';
-        hindenburgOpenPortrait(name, hindenburgReactionMood(playerLine, msg || '', relayMood));
+        const picked = hindenburgReactionMood(playerLine, msg || '', relayMood);
+        hindenburgLogMood('npc', name, picked, msg || '');
+        hindenburgOpenPortrait(name, picked);
       }
     };
     const previousChoose = choose;
@@ -2577,8 +2590,51 @@ function hindenburgMapRelayMood(raw) {
   return '';
 }
 
+// Mood for one spoken NPC line. An explicit tag from the reply wins; a
+// neutral tag or none falls back to keywords in that line's own text.
+// The player's wording is never mixed in, so one accusation cannot keep
+// colouring every later reply.
 function hindenburgReactionMood(playerLine, reply, relayMood) {
-  return hindenburgMapRelayMood(relayMood) || hindenburgMood(playerLine, reply);
+  const tagged = hindenburgMapRelayMood(relayMood);
+  if (tagged && tagged !== 'idle') return tagged;
+  return hindenburgLineMood(reply) || tagged || 'idle';
+}
+
+function hindenburgLineMood(text) {
+  const raw = String(text || '');
+  const lower = raw.toLowerCase();
+  const base = hindenburgMood('', raw);
+  if (base !== 'idle') return base;
+  // surprise: shocked question or exclamation
+  if (/[?!]\s*[?!]/.test(raw) || /\b(good heavens|my word|great scott|goodness|gracious|what on earth|good lord|you cannot be serious|surely not)\b/.test(lower)) return 'surprised';
+  // fear
+  if (/\b(afraid|frightened|terrified|scared|panic|trembl|dread|horrified|please,? (don't|no))\b/.test(lower)) return 'surprised';
+  // anger
+  if (/\b(how dare|get out|enough|furious|outrage|outrageous|insolen|absurd|damn|bloody|how rude|leave me)\b/.test(lower)) return 'frown';
+  // sadness
+  if (/\b(weep|weeping|miss (him|her|them)|lost (him|her|them)|late husband|lonely|heavy heart|regret)\b/.test(lower)) return 'sad';
+  // amusement
+  if (/\b(ha ha|haha|hah|heh|chuckle|how droll|amused|jolly|splendid)\b/.test(lower) || /\bha!/.test(lower)) return 'smile';
+  return 'idle';
+}
+
+// How a cast member visibly takes the player's line. Only strong cases
+// move the face (accusation, insult, kindness); anything else changes nothing.
+function hindenburgPlayerMood(text) {
+  const lower = String(text || '').toLowerCase();
+  if (!lower.trim()) return '';
+  if (/\b(accuse|accusing|murder|murderer|killer|saboteur|sabotage|bomb|spy|thief|you did it|you are the one|confess|arrest|guilty)\b/.test(lower)) return 'surprised';
+  if (/\b(liar|fool|idiot|stupid|coward|fraud|hate you|worthless|shut up)\b/.test(lower)) return 'frown';
+  if (/\b(thank you|thanks|lovely|charming|wonderful|you are kind|beautiful)\b/.test(lower)) return 'smile';
+  if (/\b(sorry for your|condolences|my deepest sympath)/.test(lower)) return 'sad';
+  return '';
+}
+
+function hindenburgLogMood(kind, name, mood, text) {
+  if (typeof window === 'undefined') return;
+  if (!window.hindenburgMoodLog) window.hindenburgMoodLog = [];
+  window.hindenburgMoodLog.push({kind: kind, name: name, mood: mood, text: String(text || '').slice(0, 80)});
+  if (window.hindenburgMoodLog.length > 200) window.hindenburgMoodLog.shift();
 }
 
 function hindenburgMood(playerLine, reply) {
@@ -2785,12 +2841,10 @@ function hindenburgPlayClip(video, still, pack, mood) {
       if (started && started.catch) started.catch(() => { if (!video.muted) hindenburgBgmDuck(false); showStill(); });
     } catch (err) { if (!video.muted) hindenburgBgmDuck(false); showStill(); }
   };
-  const reaction = mood && mood !== 'idle' ? clips[mood] : '';
-  if (reaction) {
-    play(reaction, false, () => { if (clips.idle) play(clips.idle, true, null); else showStill(); });
-    return;
-  }
-  if ((!mood || mood === 'idle') && clips.idle) { play(clips.idle, true, null); return; }
+  // Each clip plays once for the line that picked it, then the face settles
+  // on the still portrait. Nothing loops, so nothing moves on its own.
+  const clip = clips[mood && mood !== 'idle' ? mood : 'idle'] || clips.idle || '';
+  if (clip) { play(clip, false, showStill); return; }
   showStill();
 }
 
