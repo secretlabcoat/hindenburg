@@ -65,6 +65,12 @@ assert.equal(intro.querySelector('#intro-title').textContent, 'The 6th of May, 1
 assert.equal(intro.querySelector('.intro-count').textContent, '1 of 5');
 assert.equal(intro.querySelector('#intro-back').disabled, true);
 assert.ok(intro.querySelector('.intro-hero .intro-photo'), 'setting slide reuses a ship photograph');
+const introBodies = w.eval('hindenburgIntroSlides().map(s => String(s.body).replace(/<[^>]+>/g," ").replace(/\\s+/g," ").trim())');
+for (const body of introBodies) {
+  const sentences = body.split(/[.!?]+/).map(s => s.trim()).filter(Boolean);
+  assert.ok(sentences.length <= 2, 'intro slide should be at most two sentences: ' + body);
+  assert.ok(body.split(/\s+/).filter(Boolean).length <= 35, 'intro slide should be about 35 words: ' + body);
+}
 intro.querySelector('#intro-next').click();
 assert.equal(intro.querySelector('.intro-count').textContent, '2 of 5');
 assert.equal(intro.querySelector('#intro-title').textContent, 'Aboard the ship');

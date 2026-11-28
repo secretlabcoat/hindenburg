@@ -2742,14 +2742,14 @@ function hindenburgIntroSlides() {
   return [
     {
       title: 'The 6th of May, 1937',
-      body: '<p>You are aboard the airship Hindenburg without a ticket, and you know what is going to happen. Nobody else does.</p><p>Find a way to be believed — or a way off.</p>',
+      body: '<p>You are aboard the airship Hindenburg without a ticket, and only you know what is going to happen. Find a way to be believed — or a way off.</p>',
       art: '<div class="intro-hero">' +
         (shipSrc ? '<img class="intro-photo" src="' + shipSrc + '" alt="The promenade windows">' : (airshipHtml ? '<div class="intro-airship">' + airshipHtml + '</div>' : '')) +
         '</div>'
     },
     {
       title: 'Aboard the ship',
-      body: '<p>You have spent the crossing hidden behind the curtain of the only shower aboard, on B deck. Out the door is the corridor. Up the stairs, the passengers are gathering for evening drinks.</p><p>A deck holds the lounge, the promenade, the dining room and the passenger corridor. The keel walkway runs forward to the control car.</p>',
+      body: '<p>You\'ve been hiding in the B-deck shower. The decks above and the keel below are yours to explore.</p>',
       art: '<div class="intro-maps">' +
         (mapA ? '<figure><figcaption>A deck</figcaption>' + mapA + '</figure>' : '') +
         (mapB ? '<figure><figcaption>B deck</figcaption>' + mapB + '</figure>' : '') +
@@ -2758,7 +2758,7 @@ function hindenburgIntroSlides() {
     },
     {
       title: 'Those aboard',
-      body: '<p>Speak with the passengers and the crew. The Chief Steward works the passenger corridor on A deck, up the stairs from B deck. The Purser keeps the manifest. The Captain and the First Officer are in the control car.</p>',
+      body: '<p>Speak with the passengers and the crew. The Chief Steward, the Purser, the Captain and the First Officer hold authority.</p>',
       art: '<div class="intro-faces">' + faces + '</div>'
     },
     {
@@ -2768,7 +2768,7 @@ function hindenburgIntroSlides() {
     },
     {
       title: 'How to go about it',
-      body: '<p>Tap a door or opening to go through it, and use the arrows to turn and look about a room. Tap a person to speak with them. The map in the corner shows where you are on each deck.</p><p>Your goal: get someone with authority to believe you before the ship reaches Lakehurst.</p>',
+      body: '<p>Tap doors to move, people to talk, and the map to see the decks. Get someone with authority to believe you before the ship reaches Lakehurst.</p>',
       art: '<div class="intro-how">' +
         (washSrc ? '<img class="intro-photo intro-photo-how" src="' + washSrc + '" alt="The B-deck washroom">' : '') +
         '<ul class="intro-how-keys"><li><span>← ↑ →</span> Turn and look</li><li><span>Door</span> Tap to enter</li><li><span>Map</span> Open it to see the decks</li></ul>' +
@@ -2884,7 +2884,7 @@ function hindenburgEnsureIntro() {
   css.textContent = `
 .introoverlay{position:fixed;inset:0;z-index:120;background:radial-gradient(ellipse at 50% 20%,#5b5146,#15110f 74%);display:flex;align-items:center;justify-content:center;padding:max(10px,env(safe-area-inset-top)) 12px max(56px,env(safe-area-inset-bottom));}
 .introoverlay[hidden]{display:none!important}
-.introcard{width:min(820px,100%);max-height:100%;overflow:auto;border:6px ridge #b28a53;background:linear-gradient(#30261f,#130f0d);padding:16px 18px 14px;color:#eadcc4;box-shadow:0 15px 50px #000;display:flex;flex-direction:column;gap:10px}
+.introcard{width:min(820px,100%);max-height:100%;overflow:hidden;border:6px ridge #b28a53;background:linear-gradient(#30261f,#130f0d);padding:16px 18px 14px;color:#eadcc4;box-shadow:0 15px 50px #000;display:flex;flex-direction:column;gap:10px}
 .intro-progress{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#c4ab80;font:13px Georgia,serif;letter-spacing:.04em}
 .intro-dots{display:flex;gap:6px}
 .intro-dots span{width:8px;height:8px;border-radius:50%;background:#5a4a38;border:1px solid #a7834f;display:block}
@@ -2893,7 +2893,9 @@ function hindenburgEnsureIntro() {
 .intro-body{color:#cbb792;line-height:1.5;font:16px/1.5 Georgia,serif;text-align:center}
 .intro-body p{margin:0 0 .7em}
 .intro-body p:last-child{margin-bottom:0}
-.intro-art{margin:2px 0}
+.intro-art{margin:2px 0;flex:1 1 auto;min-height:0;overflow:hidden;display:flex;flex-direction:column}
+.intro-art>*{min-height:0;max-height:100%}
+.intro-progress, .introcard h2, .intro-body, .intro-nav{flex-shrink:0}
 .intro-hero{position:relative;border:1px solid #8c6939;background:#211916;overflow:hidden;min-height:110px}
 .intro-photo{display:block;width:100%;height:auto;max-height:28vh;object-fit:cover;object-position:center}
 .intro-airship{position:absolute;left:50%;bottom:4px;transform:translateX(-50%);width:min(260px,70%);line-height:0;filter:drop-shadow(0 4px 8px #000a);pointer-events:none}
@@ -2930,16 +2932,23 @@ function hindenburgEnsureIntro() {
 body.intro-open #soundbtn{z-index:130}
 body.intro-open{overflow:hidden}
 @media (max-width:700px){
-  .introcard{padding:12px 10px 10px;border-width:4px}
+  .introcard{padding:10px 8px 8px;border-width:4px;gap:8px}
   .intro-body{font-size:15px}
-  .intro-maps{grid-template-columns:1fr}
-  .intro-maps svg{max-height:16vh}
-  .intro-map-keel svg{max-height:11vh}
-  .intro-faces{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));gap:6px}
+  .intro-maps{grid-template-columns:1fr 1fr;gap:4px}
+  .intro-maps figure{padding:3px}
+  .intro-maps svg{max-height:14vh}
+  .intro-map-keel{grid-column:1 / -1}
+  .intro-map-keel svg{max-height:8vh}
+  .intro-faces{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:4px}
+  .intro-face{padding:4px 3px 3px}
+  .intro-face strong{font-size:10px}
+  .intro-face span{font-size:9px}
   .intro-items{grid-template-columns:1fr;gap:6px}
   .intro-item{display:grid;grid-template-columns:48px 1fr;align-items:center;text-align:left;gap:8px;padding:8px}
-  .intro-how{grid-template-columns:1fr}
-  .intro-photo{max-height:22vh}
+  .intro-how{grid-template-columns:1fr;gap:6px}
+  .intro-how-keys li{padding:6px 8px}
+  .intro-photo{max-height:16vh}
+  .intro-photo-how{max-height:14vh}
   .intro-nav button{font-size:16px;padding:10px 12px;min-width:72px}
 }
 `;
