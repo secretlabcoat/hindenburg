@@ -361,7 +361,7 @@ w.eval("view='washroom_stall';draw()");
 assert.equal(w.eval('nodes.washroom_stall.facing'), 'Shower Stall');
 assert.equal(w.document.querySelector('#viewlabel').textContent, 'B-Deck Washroom · Shower Stall');
 w.eval("view='bdeck_corr_office';draw()");
-assert.equal(w.eval('nodes.bdeck_corr_office.facing'), 'Crew & Cabin Doors');
+assert.equal(w.eval('nodes.bdeck_corr_office.facing'), 'Nameplate Doors');
 const longFacing = [];
 for (const id of gameNodes) {
   const facing = w.eval('nodes[' + JSON.stringify(id) + '].facing');
@@ -394,19 +394,40 @@ assert.equal(w.eval('nodes.bdeck_stairs_bar.forward'), null);
 assert.ok(w.document.querySelector('#scene [data-move="locked"]'), 'painted west-wall door is locked');
 assert.equal(w.document.querySelector('#scene [data-move]:not([data-move="locked"])'), null);
 w.eval("view='bdeck_corr_office';draw()");
-const crewDoor = w.document.querySelector('#scene [data-move="b_crew_n"]');
-const cabinDoor = w.document.querySelector('#scene [data-move="b_cab_n"]');
-assert.ok(crewDoor && crewDoor.classList.contains('door-crew'), 'left door to crew access');
-assert.equal(crewDoor.getAttribute('aria-label'), 'Enter B-Deck Crew Access');
-assert.ok(cabinDoor && cabinDoor.classList.contains('door-cabin'), 'right door to the cabin corridor');
-assert.equal(cabinDoor.getAttribute('aria-label'), 'Enter B-Deck Cabin Corridor');
-crewDoor.click();
+assert.equal(w.eval('nodes.bdeck_corr_office.forward'), 'b_mid_s');
+assert.equal(w.document.querySelector('#scene [data-move="b_crew_n"]'), null, 'no skip straight to the crew corridor');
+assert.equal(w.document.querySelector('#scene [data-move="b_cab_n"]'), null, 'no skip straight to the cabin corridor');
+const crewLocked = w.document.querySelector('#scene [data-move="locked"]');
+assert.ok(crewLocked, 'left nameplate door is locked');
+const midDoor = w.document.querySelector('#scene [data-move="b_mid_s"]');
+assert.ok(midDoor, 'right door opens onto the B-deck mid corridor');
+midDoor.click();
 await new Promise(r => setTimeout(r, 250));
-assert.equal(w.eval('view'), 'b_crew_n');
-w.eval("view='bdeck_corr_office';draw()");
-w.document.querySelector('#scene [data-move="b_cab_n"]').click();
-await new Promise(r => setTimeout(r, 250));
-assert.equal(w.eval('view'), 'b_cab_n');
+assert.equal(w.eval('view'), 'b_mid_s');
+const blankDoorways = () => Array.from(w.document.querySelectorAll('#scene .doorway')).filter(el => !el.dataset.move || !w.eval('!!nodes[' + JSON.stringify(el.dataset.move) + ']') && el.dataset.move !== 'locked');
+assert.equal(blankDoorways().length, 0, 'no blank door hotspots');
+for (const id of ['promenade_aft', 'corridor_forward', 'b_cab_e', 'b_crew_e', 'b_crew_w']) {
+  w.eval('view=' + JSON.stringify(id) + ';draw()');
+  assert.equal(blankDoorways().length, 0, id + ' has no blank doorway');
+}
+// Ladder to the rings: arrive facing away from the hatch, come back down facing the way you started.
+w.eval("ai[BUNNY].toured=true; ai['The Watcher in the Rings'].noticed=true");
+for (const [from, land, back] of [['keel_back', 'girder_n', 'keel_walk'], ['tour_cells', 'girder_n', 'tour_cells_w']]) {
+  w.eval('view=' + JSON.stringify(from) + ';draw()');
+  const climb = w.document.querySelector('#scene [data-gated="climb"]');
+  assert.ok(climb, from + ' has a climb control');
+  climb.click();
+  await new Promise(r => setTimeout(r, 250));
+  if (from === 'keel_back') assert.ok(w.document.querySelector('#log').textContent.includes('You climb until'), 'first climb still narrates the nook');
+  assert.equal(w.eval('view'), land, 'climb from ' + from + ' lands facing away from the hatch');
+  assert.equal(w.eval('nodes.girder_nook.forward'), back, 'descent from ' + from);
+  w.eval("view='girder_nook';draw()");
+  assert.equal(w.eval('view'), 'girder_nook', 'turning to the nook shows the hatch view');
+  assert.equal(w.eval('nodes.girder_nook.forward'), back);
+  w.document.querySelector('#navforward').click();
+  await new Promise(r => setTimeout(r, 250));
+  assert.equal(w.eval('view'), back, 'descent from ' + from + ' lands on ' + back);
+}
 w.eval("view='bar_counter';draw()");
 const oreo = w.document.querySelector('[data-person="Oreo Malloy"]');
 assert.ok(oreo.classList.contains('cast-figure'));
@@ -458,7 +479,8 @@ for (const id of gameNodes) {
   const moves = [...w.document.querySelectorAll('#scene [data-move]')].filter(el => el.dataset.move);
   const gated = [...w.document.querySelectorAll('#scene [data-gated]')];
   const spec = w.eval('HINDENBURG_DOORS[' + JSON.stringify(id) + ']') || {};
-  const wantMove = Object.keys(spec).filter(k => k !== 'tour' && k !== 'climb');
+  let wantMove = Object.keys(spec).filter(k => k !== 'tour' && k !== 'climb');
+  if (id === 'girder_nook') wantMove = wantMove.filter(k => k === w.eval('nodes.girder_nook.forward'));
   const wantGate = Object.keys(spec).filter(k => k === 'tour' || k === 'climb');
   if (moves.length !== wantMove.length) doorBugs.push(id + ' exits ' + moves.length + ' doors ' + wantMove.length);
   if (gated.length !== wantGate.length) doorBugs.push(id + ' gates ' + gated.length + ' painted ' + wantGate.length);
@@ -510,7 +532,8 @@ for (const id of gameNodes) {
         structural.push(id + ' ' + key + ' rect out of bounds ' + JSON.stringify(r));
       }
     }
-    if (key !== 'locked' && !exits.includes(key) && info[key]) {
+    // the ladder hatch lands on keel_walk or tour_cells_w depending on where you climbed from
+    if (key !== 'locked' && !exits.includes(key) && info[key] && !(id === 'girder_nook' && key === 'tour_cells_w')) {
       structural.push(id + ' painted door to ' + key + ' is not an exit on this facing');
     }
   }

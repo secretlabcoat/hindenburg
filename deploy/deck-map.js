@@ -141,7 +141,7 @@ function hindenburgApplyFacingRings(plan) {
       n.right = ids[(i + 1) % 4];
       if (face.name) n.name = face.name;
       if (face.facing) n.facing = face.facing;
-      if (face.keepForward && window.nookReturn) n.forward = window.nookReturn;
+      if (face.keepForward) n.forward = HINDENBURG_NOOK_LAND[window.nookOrigin] || face.forward || null;
       else n.forward = face.forward || null;
       n.doors = face.doors || [];
       plan.nodes[face.id] = {place: ring.place, heading: face.heading, at: ring.at, stand: ring.stand};
@@ -183,7 +183,7 @@ function hindenburgPlaceArrows() {
 function hindenburgSceneActions() {
   const paint = document.querySelector('#scene .paint');
   if (!paint) return;
-  paint.querySelectorAll('.actbtn').forEach(el => el.remove());
+  paint.querySelectorAll('.actbtn:not([data-act="climb"])').forEach(el => el.remove());
   const photoPeople = {
     lounge_people: {'Damina Vontette': 'photo-damina', 'Snardy Vontette': 'photo-snardy'}
   };
@@ -494,6 +494,11 @@ function hindenburgReturn() {
   travel.skipHistory = false;
 }
 
+// Ladder to the rings: arrive facing away from the hatch (Starboard Cell) and
+// come back down onto the walkway facing the way the climb started from.
+const HINDENBURG_NOOK_LAND = {keel_back: 'keel_walk', tour_cells: 'tour_cells_w'};
+let hindenburgViewNow = null;
+let hindenburgViewPrev = null;
 function hindenburgMountDeckHud(plan) {
   window.hindenburgPlan = plan;
   hindenburgInstallTravel(plan);
@@ -717,6 +722,11 @@ function hindenburgMountDeckHud(plan) {
     if (view === 'crew_door') addGated('tour', 'Join escorted tour', 'exit-gated');
     if (view === 'tour_cells' || view === 'keel_back') addGated('climb', 'Climb to the upper rings', 'exit-climb');
     lockedKeys.forEach(key => addLockedHotspot(key));
+    // A bare door hotspot with no destination sits on no door in the art; drop it.
+    paint.querySelectorAll('.doorway').forEach(el => {
+      const d = el.dataset.move;
+      if (!d || (!nodes[d] && !lockedKeys.includes(d))) el.remove();
+    });
     paint.querySelectorAll('[data-move]').forEach(el => {
       const dest = el.dataset.move;
       el.style.cursor = 'pointer';
@@ -833,6 +843,13 @@ function hindenburgMountDeckHud(plan) {
   window.addEventListener('resize', () => { placePhotoHits(); hindenburgFitCaptions(); });
   const prevDraw = draw;
   draw = function () {
+    if (view !== hindenburgViewNow) { hindenburgViewPrev = hindenburgViewNow; hindenburgViewNow = view; }
+    if (view === 'girder_nook' && HINDENBURG_NOOK_LAND[hindenburgViewPrev]) {
+      window.nookOrigin = hindenburgViewPrev;
+      prevDraw.apply(this, arguments); // fires the first-climb narration and visit flags
+      view = 'girder_n';
+      hindenburgViewNow = view;
+    }
     hindenburgApplyFacingRings(plan);
     const result = prevDraw.apply(this, arguments);
     hindenburgApplyFacingRings(plan);

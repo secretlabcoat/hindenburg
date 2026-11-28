@@ -152,13 +152,13 @@
       ]
     },
     "bdeck_corr_office": {
-      "b_crew_n": [
+      "locked": [
         0.2,
         0.14,
         0.2,
         0.72
       ],
-      "b_cab_n": [
+      "b_mid_s": [
         0.6,
         0.14,
         0.2,
@@ -622,7 +622,13 @@
     "girder_n": {},
     "girder_e": {},
     "girder_nook": {
-      "keel_back": [
+      "keel_walk": [
+        0.42,
+        0.46,
+        0.16,
+        0.32
+      ],
+      "tour_cells_w": [
         0.42,
         0.46,
         0.16,

@@ -583,7 +583,7 @@
           "heading": 90,
           "forward": "corridor_right",
           "style": "door",
-          "facing": "Corridor Door"
+          "facing": "Cabin Corridor Door"
         }
       ]
     },
@@ -610,7 +610,7 @@
           "id": "washroom_door",
           "heading": 180,
           "forward": "bdeck_corr_office",
-          "facing": "Corridor Door"
+          "facing": "Washroom Corridor Door"
         },
         {
           "id": "washroom_wall",
@@ -684,20 +684,9 @@
           "id": "bdeck_corr_office",
           "heading": 180,
           "style": "plain",
-          "facing": "Crew & Cabin Doors",
+          "facing": "Nameplate Doors",
           "name": "B-Deck Main Corridor",
-          "doors": [
-            {
-              "dest": "b_crew_n",
-              "label": "Enter B-Deck Crew Access",
-              "slot": "exit-left door-crew"
-            },
-            {
-              "dest": "b_cab_n",
-              "label": "Enter B-Deck Cabin Corridor",
-              "slot": "exit-right door-cabin"
-            }
-          ]
+          "forward": "b_mid_s"
         },
         {
           "id": "bdeck_stairs",
@@ -723,7 +712,7 @@
           "heading": 0,
           "forward": "bdeck_washroom",
           "style": "corridor",
-          "facing": "Forward Corridor",
+          "facing": "Office & Bar Doors",
           "doors": [
             {
               "dest": "office_desk",
@@ -786,13 +775,13 @@
           "heading": 0,
           "forward": "b_mid_n",
           "style": "corridor",
-          "facing": "Forward Corridor"
+          "facing": "Cabin Corridor North"
         },
         {
           "id": "b_cab_e",
           "heading": 90,
           "style": "corridor",
-          "facing": "Starboard Wall"
+          "facing": "Framed Notice Wall"
         },
         {
           "id": "b_cab_s",
@@ -824,13 +813,13 @@
           "heading": 0,
           "forward": "b_cab_n",
           "style": "corridor",
-          "facing": "Forward Corridor"
+          "facing": "Crew Corridor North"
         },
         {
           "id": "b_crew_e",
           "heading": 90,
           "style": "corridor",
-          "facing": "Starboard Wall"
+          "facing": "Fire Axe Wall"
         },
         {
           "id": "crew_door",
@@ -866,7 +855,7 @@
           "heading": 90,
           "forward": "b_mid_e",
           "style": "office",
-          "facing": "Corridor Door"
+          "facing": "Office Corridor Door"
         },
         {
           "id": "office_s",
@@ -901,7 +890,7 @@
           "heading": 270,
           "forward": "b_mid_w",
           "style": "door",
-          "facing": "Corridor Door"
+          "facing": "Bar Corridor Door"
         },
         {
           "id": "bar_s",
@@ -934,7 +923,7 @@
           "id": "cabin_door",
           "heading": 90,
           "forward": "b_cab_e",
-          "facing": "Corridor Door"
+          "facing": "B-6 Corridor Door"
         },
         {
           "id": "cabin_desk",
@@ -968,7 +957,7 @@
           "heading": 90,
           "forward": "keel_m_e",
           "style": "keel",
-          "facing": "Forward Catwalk"
+          "facing": "Gas Cell Catwalk"
         },
         {
           "id": "keel_walk",
@@ -1009,7 +998,7 @@
           "id": "keel_m_s",
           "heading": 180,
           "style": "keel",
-          "facing": "Hull Cover"
+          "facing": "Hull Fabric Walkway"
         },
         {
           "id": "keel_m_w",
@@ -1040,20 +1029,20 @@
           "id": "keel_e_e",
           "heading": 90,
           "style": "keel",
-          "facing": "Forward Bulkhead"
+          "facing": "Hatch Bulkhead"
         },
         {
           "id": "keel_e_s",
           "heading": 180,
           "style": "keel",
-          "facing": "Hull Cover"
+          "facing": "Gas Cell Nose"
         },
         {
           "id": "keel_e_w",
           "heading": 270,
           "forward": "keel_m_w",
           "style": "keel",
-          "facing": "Aft Catwalk"
+          "facing": "Fire Hose Catwalk"
         }
       ]
     },
@@ -1087,7 +1076,7 @@
           "id": "control_w",
           "heading": 270,
           "style": "control",
-          "facing": "Port Windows"
+          "facing": "Port Gauges"
         }
       ]
     },
@@ -1105,7 +1094,7 @@
           "heading": 90,
           "forward": "tour_cells",
           "style": "door",
-          "facing": "Tour Passage"
+          "facing": "Gas Cell Door"
         },
         {
           "id": "tour_shoes",
@@ -1116,7 +1105,7 @@
           "id": "tour_shoes_s",
           "heading": 180,
           "style": "keel",
-          "facing": "Keel Below"
+          "facing": "Floor Hatch"
         },
         {
           "id": "tour_shoes_w",
@@ -1151,7 +1140,7 @@
           "id": "tour_cells_s",
           "heading": 180,
           "style": "keel",
-          "facing": "Keel Below"
+          "facing": "Catwalk Below"
         },
         {
           "id": "tour_cells_w",
@@ -1181,13 +1170,13 @@
           "id": "tour_tanks",
           "heading": 90,
           "forward": "tour_end_e",
-          "facing": "Fuel Tanks"
+          "facing": "Tank Room"
         },
         {
           "id": "tour_tanks_s",
           "heading": 180,
           "style": "keel",
-          "facing": "Keel Below"
+          "facing": "Tanks Below"
         },
         {
           "id": "tour_tanks_w",
@@ -1211,7 +1200,7 @@
           "id": "tour_end_n",
           "heading": 0,
           "style": "keel",
-          "facing": "Fuel Tanks"
+          "facing": "Fuel Tank Wall"
         },
         {
           "id": "tour_end_e",
@@ -1258,7 +1247,7 @@
         {
           "id": "girder_nook",
           "heading": 180,
-          "forward": "keel_back",
+          "forward": "keel_walk",
           "keepForward": true,
           "facing": "Something Watching"
         },
