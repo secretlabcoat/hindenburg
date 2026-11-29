@@ -2816,8 +2816,30 @@ function hindenburgInstallBgm() {
   });
 }
 
+// A face at rest blinks now and then: the idle clip replays once every
+// 4-8 s, only while no mood clip is playing. It is not a mood pick.
+let hindenburgBlinkTimer = 0;
+function hindenburgBlinkDelay() { return 4000 + Math.random() * 4000; }
+function hindenburgStopBlink() {
+  if (hindenburgBlinkTimer) clearTimeout(hindenburgBlinkTimer);
+  hindenburgBlinkTimer = 0;
+}
+function hindenburgScheduleBlink(video, still, pack) {
+  hindenburgStopBlink();
+  if (!pack || !pack.clips || !pack.clips.idle) return;
+  hindenburgBlinkTimer = setTimeout(function () {
+    hindenburgBlinkTimer = 0;
+    const stage = video.parentNode;
+    const resting = video.hidden && !still.hidden;
+    if (!stage || !stage.isConnected || stage.hidden) return; // conversation is over
+    if (!resting || (typeof document !== 'undefined' && document.hidden)) { hindenburgScheduleBlink(video, still, pack); return; }
+    hindenburgPlayClip(video, still, pack, 'idle');
+  }, hindenburgBlinkDelay());
+}
+
 function hindenburgPlayClip(video, still, pack, mood) {
   const clips = pack.clips || {};
+  hindenburgStopBlink();
   const showStill = () => {
     try { if (video.pause) video.pause(); } catch (err) { /* jsdom has no media playback */ }
     hindenburgBgmDuck(false);
@@ -2844,7 +2866,8 @@ function hindenburgPlayClip(video, still, pack, mood) {
   // Each clip plays once for the line that picked it, then the face settles
   // on the still portrait. Nothing loops, so nothing moves on its own.
   const clip = clips[mood && mood !== 'idle' ? mood : 'idle'] || clips.idle || '';
-  if (clip) { play(clip, false, showStill); return; }
+  const settle = () => { showStill(); hindenburgScheduleBlink(video, still, pack); };
+  if (clip) { play(clip, false, settle); return; }
   showStill();
 }
 

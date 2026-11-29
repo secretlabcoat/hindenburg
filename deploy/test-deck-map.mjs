@@ -552,6 +552,37 @@ assert.equal(w.eval('hindenburgReactionMood("the weather is mild", "the crossing
   assert.equal(srcSets.length, 3, 'still nothing without new lines');
   w.eval('line("Narrator", "A bell rings.", "narrator")');
   assert.equal(mlog(), 3, 'narration does not move anyone');
+  // Ambient blink: the idle clip replays once while a face is at rest; it is not a mood pick.
+  const idleSrc = w.eval('CAST_PACK.oreo.clips.idle').slice(0, 30);
+  const delayMs = w.eval('hindenburgBlinkDelay()');
+  assert.ok(delayMs >= 4000 && delayMs <= 8000, 'blink delay is 4-8 s');
+  w.eval('hindenburgBlinkDelay = () => 60');
+  const before = srcSets.length;
+  video.onended();                         // the reaction clip finished; the face is at rest
+  await sleepMs(30);
+  assert.equal(srcSets.length, before, 'no blink before its delay');
+  await sleepMs(150);
+  assert.equal(srcSets.length, before + 1, 'one blink after the delay');
+  assert.equal(srcSets[srcSets.length - 1], idleSrc, 'the blink is the idle clip');
+  assert.equal(video.loop, false, 'a blink plays once');
+  assert.equal(mlog(), 3, 'a blink is not a mood pick');
+  await sleepMs(150);
+  assert.equal(srcSets.length, before + 1, 'no second blink while that one is still playing');
+  video.onended();                         // blink finished; rest again, next blink scheduled
+  await sleepMs(200);
+  assert.equal(srcSets.length, before + 2, 'blinks repeat at rest');
+  assert.equal(mlog(), 3, 'blinks never change the mood log');
+  // A new line cancels a pending blink and sets its own mood.
+  w.eval('hindenburgBlinkDelay = () => 300');
+  video.onended();
+  npcLine('Fire will take the ship!');
+  assert.equal(mlog(), 4);
+  assert.equal(w.eval('window.hindenburgMoodLog[3].mood'), 'surprised');
+  const afterLine = srcSets.length;
+  await sleepMs(450);
+  assert.equal(srcSets.length, afterLine, 'no blink interrupts a mood clip');
+  assert.equal(mlog(), 4);
+  w.eval('hindenburgStopBlink()');
 }
 assert.equal(w.eval('hindenburgCastId("The Watcher in the Rings")'), '');
 w.eval("view='girder_nook';draw()");
