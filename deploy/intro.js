@@ -303,6 +303,7 @@ function hindenburgEnsureIntro() {
 .intro-nav button:disabled{opacity:.35;cursor:default}
 .intro-nav #intro-skip{margin-right:auto}
 body.intro-open #soundbtn{z-index:130}
+#titleoverlay #music-credit{font:11px Georgia,serif;color:#a89470;letter-spacing:.04em;margin:8px 0 0;line-height:1.35}
 body.intro-open{overflow:hidden}
 @media (max-width:700px){
   .introcard{padding:10px 8px 8px;border-width:4px;gap:8px}
@@ -392,6 +393,12 @@ function hindenburgInstallIntro() {
     const hint = card.querySelector('p[style]');
     if (hint) card.insertBefore(b, hint);
     else card.append(b);
+  }
+  if (card && !document.getElementById('music-credit')) {
+    const credit = document.createElement('p');
+    credit.id = 'music-credit';
+    credit.textContent = 'Music: Angela Gheorghiu, Habanera from Carmen (Bizet)';
+    card.append(credit);
   }
   const settings = document.getElementById('settings');
   if (settings && !document.getElementById('intro-replay-settings')) {

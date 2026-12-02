@@ -55,6 +55,8 @@ assert.equal(w.eval('nodes.washroom_door.forward'), 'bdeck_corr_office');
 assert.equal(standOf(w.eval('nodes.washroom_door.forward')), 'b-north');
 
 assert.ok(w.document.querySelector('#intro-replay'), 'replay introduction on the title');
+assert.ok(w.document.querySelector('#music-credit'), 'music credit on the title');
+assert.match(w.document.querySelector('#music-credit').textContent, /Angela Gheorghiu/);
 assert.ok(w.document.querySelector('#intro-replay-settings'), 'replay introduction in settings');
 w.eval("document.querySelector('#startgame').click()");
 const intro = w.document.querySelector('#introoverlay');
