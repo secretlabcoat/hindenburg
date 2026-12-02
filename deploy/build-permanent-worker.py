@@ -369,6 +369,7 @@ html,body{height:100%;overflow:hidden!important}
 .cast-silhouette{position:absolute;left:0;right:0;bottom:0;height:100%;pointer-events:none}
 .cast-head{position:absolute;left:28%;width:44%;top:0;height:18%;border-radius:50%;background:#f0d2b4;box-shadow:0 0 0 2px #2a2118}
 .cast-coat{position:absolute;left:8%;right:8%;top:16%;bottom:0;background:linear-gradient(#5a4638,#241910);clip-path:polygon(20% 0,80% 0,100% 100%,0 100%);box-shadow:inset 0 -8px 0 #c4a36a}
+#scene .cast-figure>.cast-shadow{position:absolute!important;left:6%!important;right:6%!important;bottom:-2.5%!important;top:auto!important;height:6%!important;width:auto!important;padding:0!important;margin:0!important;transform:none!important;border:0!important;opacity:1!important;background:radial-gradient(ellipse at center,#120d0a99 0%,#120d0a55 45%,#120d0a00 72%)!important;box-shadow:none!important}
 .cast-body{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;z-index:1}
 #cast-stage{position:absolute;inset:0;z-index:8;background:#140f0c;display:flex;align-items:center;justify-content:center}
 #cast-stage[hidden]{display:none!important}

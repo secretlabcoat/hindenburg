@@ -180,6 +180,67 @@ function hindenburgPlaceArrows() {
   if (dock) dock.remove();
 }
 
+// ---- Life-size figures: one ground-plane model per room. ----
+// hor = eye-level horizon (fraction of picture height); feet = where the soles
+// touch the floor; m = the person's real height in metres; x = centre across the
+// picture; xp = centre (percent of the frame) when the picture is cropped on a phone.
+// Pixels per metre at a depth is (feet - hor) / 1.6 (eye height), so a nearer
+// figure is larger, a farther one smaller, and men run about 6% taller than women.
+const HINDENBURG_ASPECT = {steward: .348, damina: .352, snardy: .305, colonel: .335, vaunice: .275, potter: .342, bunny: .385, helen: .287, oreo: .35, captain: .347, emilio: .322};
+const HINDENBURG_STAGE = {
+  lounge_people: {hor: .452, who: {
+    'Damina Vontette': {x: .30, feet: .88, m: 1.66, xp: 30},
+    'Snardy Vontette': {x: .64, feet: .86, m: 1.28, xp: 74}}},
+  lounge_side: {hor: .32, who: {
+    'Colonel Landry Stoppard': {x: .17, feet: .88, m: 1.80, xp: 60},
+    'Vaunice Charles': {x: .68, feet: .88, m: 1.68, xp: 88}}},
+  promenade_side: {hor: .32, who: {
+    'Potter McNare': {x: .72, feet: .90, m: 1.76, xp: 66}}},
+  corridor_forward: {hor: .58, who: {
+    'Manard Toxu': {x: .36, feet: .985, m: 1.78, xp: 32}}},
+  bar_counter: {hor: .48, who: {
+    'Oreo Malloy': {x: .46, feet: .90, m: 1.78, xp: 46}}},
+  office_desk: {hor: .47, who: {
+    'Helen Karens': {x: .27, feet: .93, m: 1.66, xp: 34}}},
+  keel_walk: {hor: .57, who: {
+    'Bunny Treemont': {x: .44, feet: .94, m: 1.72, xp: 42}}},
+  control_helm: {hor: .45, who: {
+    'Captain Swanson Kyle': {x: .12, feet: .97, m: 1.80, xp: 18},
+    'Emilio Estavant': {x: .70, feet: .97, m: 1.76, xp: 80}}}
+};
+
+function hindenburgPlaceFigures() {
+  const paint = document.querySelector('#scene .paint');
+  const spec = HINDENBURG_STAGE[view];
+  if (!paint || !spec) return;
+  const W = paint.clientWidth;
+  const H = paint.clientHeight;
+  if (!W || !H) return;
+  const img = paint.querySelector('.scene-art');
+  const iw = (img && img.naturalWidth) || 768;
+  const ih = (img && img.naturalHeight) || 432;
+  const sc = Math.max(W / iw, H / ih);
+  const offX = (W - iw * sc) / 2;
+  const offY = (H - ih * sc) / 2;
+  const cropped = iw * sc > W * 1.25;
+  paint.querySelectorAll('.cast-figure').forEach(el => {
+    const f = spec.who[el.dataset.person];
+    if (!f) return;
+    const asp = HINDENBURG_ASPECT[hindenburgCastId(el.dataset.person)] || .34;
+    const hPx = (f.feet - spec.hor) / 1.6 * f.m * ih * sc;
+    const feetPx = offY + f.feet * ih * sc;
+    const wPx = hPx * asp;
+    let cx = cropped && f.xp != null ? W * f.xp / 100 : offX + f.x * iw * sc;
+    cx = Math.max(wPx / 2 + 2, Math.min(W - wPx / 2 - 2, cx));
+    el.style.height = (hPx / H * 100) + '%';
+    el.style.bottom = ((H - feetPx) / H * 100) + '%';
+    el.style.left = (cx / W * 100) + '%';
+    el.style.width = 'auto';
+    el.style.aspectRatio = String(asp);
+    el.style.transform = 'translateX(-50%)';
+  });
+}
+
 function hindenburgSceneActions() {
   const paint = document.querySelector('#scene .paint');
   if (!paint) return;
@@ -224,35 +285,22 @@ function hindenburgSceneActions() {
     hindenburgDressFigure(el, name);
   });
   const figures = [...paint.querySelectorAll('.cast-figure')];
-  const stand = ({
-    lounge_people: {'Damina Vontette': ['10%', '50%', '10%', '14%'], 'Snardy Vontette': ['68%', '46%', '11%', '12%']},
-    lounge_side: {'Colonel Landry Stoppard': ['10%', '66%', '0%', '13%'], 'Vaunice Charles': ['62%', '64%', '0%', '13%']},
-    corridor_forward: {'Manard Toxu': ['7%', '66%', '1%', '14%']},
-    promenade_side: {'Potter McNare': ['70%', '64%', '2%', '14%']},
-    office_desk: {'Helen Karens': ['25%', '58%', '10%', '14%']},
-    bar_counter: {'Oreo Malloy': ['36%', '62%', '2%', '14%']},
-    keel_walk: {'Bunny Treemont': ['68%', '48%', '11%', '14%']},
-    control_helm: {'Captain Swanson Kyle': ['5%', '68%', '1%', '15%'], 'Emilio Estavant': ['63%', '64%', '1%', '14%']}
-  })[view] || {};
   const standGrade = {
     lounge_people: 'warm', lounge_side: 'warm', corridor_forward: 'warm',
     office_desk: 'warm', bar_counter: 'warm', promenade_side: 'sunset',
     keel_walk: 'keel', control_helm: 'cool'
   };
   figures.forEach((el, i) => {
-    const spec = stand[el.dataset.person];
     el.classList.remove('grade-warm', 'grade-sunset', 'grade-keel', 'grade-cool');
     if (standGrade[view]) el.classList.add('grade-' + standGrade[view]);
-    if (spec) {
-      el.style.left = spec[0];
-      el.style.height = spec[1];
-      el.style.bottom = spec[2];
-      el.style.width = spec[3] || '14%';
+    if (HINDENBURG_STAGE[view] && HINDENBURG_STAGE[view].who[el.dataset.person]) {
+      // size and place come from hindenburgPlaceFigures()
     } else {
       const count = figures.length;
       el.style.left = (count === 1 ? 40 : (i === 0 ? 24 : 58)) + '%';
     }
   });
+  hindenburgPlaceFigures();
   hindenburgFitCaptions();
   paint.querySelectorAll('[data-object]').forEach(el => {
     const kind = el.dataset.object || 'object';
@@ -871,9 +919,10 @@ function hindenburgMountDeckHud(plan) {
     ensureExits();
     hindenburgSceneActions();
     hindenburgExitStrip();
+    hindenburgPlaceFigures();
     placePhotoHits();
     hindenburgSettleHotspots();
-    if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); }
+    if (hindenburgExitStripNeed()) { hindenburgPlaceFigures(); placePhotoHits(); hindenburgSettleHotspots(); }
     placeVectorHits();
     hindenburgFitCaptions();
     const meta = plan.nodes[view];
@@ -917,7 +966,7 @@ function hindenburgMountDeckHud(plan) {
   pop.addEventListener('click', e => { if (e.target === pop) setOpen(false); });
   select.onchange = () => { chosen = select.value; paintHud(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
-  window.addEventListener('resize', () => { hindenburgExitStrip(); placePhotoHits(); hindenburgSettleHotspots(); if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); } hindenburgFitCaptions(); });
+  window.addEventListener('resize', () => { hindenburgExitStrip(); hindenburgPlaceFigures(); placePhotoHits(); hindenburgSettleHotspots(); if (hindenburgExitStripNeed()) { hindenburgPlaceFigures(); placePhotoHits(); hindenburgSettleHotspots(); } hindenburgFitCaptions(); });
   const prevDraw = draw;
   draw = function () {
     if (view !== hindenburgViewNow) { hindenburgViewPrev = hindenburgViewNow; hindenburgViewNow = view; }
