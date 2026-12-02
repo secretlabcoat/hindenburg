@@ -750,6 +750,7 @@ const guideText = win => { const b = win.document.getElementById('guidebar'); re
   g.document.querySelector('#scene [data-move="locked"]').click();
   assert.equal(g.eval('view'), 'bdeck_corr_office');
   assert.ok(logOf(g).includes('might fit'), 'locked door hints at the key when it is not selected');
+  assert.ok(logOf(g).includes('open the key in your items and press Use'), 'hint names the Use button');
   g.eval("hindenburgExamine({title:'Key', text:'k', icon:'K', item: gameItems.find(i => i.name === 'Key')})");
   g.document.querySelector('#examineuse').click();
   assert.equal(g.eval('selected'), 'Key');
@@ -1019,6 +1020,72 @@ const guideText = win => { const b = win.document.getElementById('guidebar'); re
   t3.document.querySelector('#intro-replay').click();
   slide = peopleSlide(t3);
   assert.equal(slide.querySelectorAll('.intro-face.is-unmet').length, 11);
+}
+
+// Playtest fixes: exits strip, hotspot settling, close button, New Voyage confirm, z-order CSS.
+{
+  const g = await bootGame();
+  const css = g.document.documentElement.outerHTML;
+  assert.ok(/\[data-person\]\{opacity:1!important;z-index:7/.test(css), 'NPC figures sit above exit hotspots');
+  assert.ok(/#deckhud\{position:fixed;z-index:25/.test(css), 'minimap sits under modals');
+  // exits strip lists every exit with a label
+  g.eval("busy=false;view='corridor_left';draw()");
+  const strip = g.document.getElementById('exitstrip');
+  assert.ok(strip && !strip.hidden, 'exits strip exists');
+  const labels = [...strip.querySelectorAll('button')].map(b => b.textContent);
+  assert.ok(labels.includes('Dining Room') && labels.includes('Passenger Cabin (A deck)'), 'strip names both side doors: ' + labels.join(','));
+  strip.querySelectorAll('button')[labels.indexOf('Dining Room')].click();
+  await sleep(300);
+  assert.equal(g.eval('view'), 'dining_w', 'strip button walks through the door');
+  g.eval("busy=false;view='tour_end';draw()");
+  const tl = [...g.document.querySelectorAll('#exitstrip button')].map(b => b.textContent);
+  assert.ok(tl.includes('Hang Back') && tl.some(t => /Keel Walkway/.test(t)) && tl.some(t => /Locked/.test(t)), 'tour end strip: ' + tl.join(','));
+  const hb = g.document.querySelector('[data-act="tourend"]');
+  assert.ok(hb.classList.contains('photo-exit'));
+  // end-conversation button
+  g.eval("busy=false;view='lounge_side';draw()");
+  g.document.querySelector('#scene [data-person="Colonel Landry Stoppard"]').click();
+  assert.equal(g.eval('who'), 'Colonel Landry Stoppard');
+  const close = g.document.getElementById('cast-close');
+  assert.ok(close && close.textContent.includes('End conversation'), 'visible close button');
+  close.click();
+  assert.equal(g.eval('who'), '', 'closing ends the conversation');
+  assert.ok(g.document.getElementById('cast-stage').hidden, 'portrait hidden');
+  assert.ok(g.document.querySelector('#scene [data-person]'), 'scene is back');
+  // phone: one tap opens the full map
+  g.eval("window.matchMedia = q => ({matches: /max-width: 700px/.test(q), addEventListener(){}, removeEventListener(){}, addListener(){}, removeListener(){}})");
+  g.document.getElementById('deckhud-collapse').click();
+  assert.ok(!g.document.getElementById('deckpop').hidden, 'on a phone one tap on Map opens the full map');
+  g.document.getElementById('deckpop-close').click();
+  assert.ok(g.document.getElementById('deckhud').classList.contains('is-collapsed'), 'phone minimap stays collapsed');
+}
+{
+  // New Voyage asks before erasing the save
+  const seed = await bootGame();
+  seed.eval("busy=false;view='lounge_side';draw();saveGame()");
+  const save = seed.localStorage.getItem('hindenburg_save_v1');
+  assert.ok(save);
+  const d = new JSDOM(html, {runScripts: 'dangerously', pretendToBeVisual: true, url: 'https://hindenburg.secretlabcoat-0ba.workers.dev/', beforeParse(win) {
+    win.HTMLElement.prototype.scrollIntoView = function () {};
+    win.localStorage.setItem('hindenburg_save_v1', save);
+    win.localStorage.setItem('hindenburg_intro_seen', '1');
+  }});
+  await sleep(80);
+  const nw = d.window.document.getElementById('newgame');
+  assert.ok(nw, 'title offers New Voyage when a save exists');
+  nw.click();
+  const pop = d.window.document.getElementById('confirmpop');
+  assert.ok(pop && !pop.hidden, 'confirm step appears');
+  assert.equal(d.window.localStorage.getItem('hindenburg_save_v1'), save, 'save untouched before confirming');
+  d.window.document.getElementById('confirmkeep').click();
+  assert.ok(pop.hidden);
+  assert.equal(d.window.localStorage.getItem('hindenburg_save_v1'), save, 'Keep leaves the save alone');
+  assert.ok(!d.window.document.getElementById('titleoverlay').hidden, 'still on the title');
+  nw.click();
+  d.window.document.getElementById('confirmerase').click();
+  await sleep(100);
+  assert.ok(d.window.document.getElementById('titleoverlay').hidden, 'erase starts a new voyage');
+  assert.equal(d.window.eval('view'), 'washroom_stall');
 }
 
 console.log('deck map tests passed', gameNodes.length, 'nodes', plan.decks.length, 'decks');

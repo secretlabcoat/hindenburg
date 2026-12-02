@@ -457,7 +457,7 @@ function hindenburgLocked() {
   if (holding === 'Key' && hindenburgHasItem('Key')) {
     narrate('You try the brass key. It does not fit this lock.');
   } else if (door && !window.hindenburgUnlocked[view] && hindenburgHasItem(door.item)) {
-    narrate('It\'s locked. The brass key in your pocket might fit: select it from your items, then tap the door.');
+    narrate('It\'s locked. The brass key in your pocket might fit: open the key in your items and press Use, then tap the door.');
   } else {
     narrate('It\'s locked.');
   }
@@ -837,6 +837,10 @@ function hindenburgMountDeckHud(plan) {
       const el = paint.querySelector('[data-move="' + key + '"], [data-wash="' + key + '"], [data-gated="' + key + '"]');
       if (!el) return;
       const r = spec[key];
+      delete el.dataset.settled;
+      delete el.dataset.orig;
+      el.removeAttribute('data-cropped');
+      el.style.pointerEvents = '';
       el.style.left = (offX + r[0] * imgW * scale) + 'px';
       el.style.top = (offY + r[1] * imgH * scale) + 'px';
       el.style.width = (r[2] * imgW * scale) + 'px';
@@ -866,13 +870,17 @@ function hindenburgMountDeckHud(plan) {
     if (!started || !plan.nodes[view]) return;
     ensureExits();
     hindenburgSceneActions();
+    hindenburgExitStrip();
     placePhotoHits();
+    hindenburgSettleHotspots();
+    if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); }
     placeVectorHits();
     hindenburgFitCaptions();
     const meta = plan.nodes[view];
     const place = plan.places[meta.place];
     if (!chosen || !open) chosen = place.deck;
     select.value = chosen;
+    if (narrowNow()) collapsed = true; // phone: only the Map button, which opens the full map
     hud.classList.toggle('is-collapsed', collapsed);
     hud.querySelector('#deckhud-collapse').setAttribute('aria-expanded', String(!collapsed));
     hud.querySelector('#deckhud-collapse').textContent = collapsed ? 'Map' : 'Hide';
@@ -889,13 +897,17 @@ function hindenburgMountDeckHud(plan) {
       wirePopupDoors();
     }
   }
+  const narrowNow = () => { try { return window.matchMedia('(max-width: 700px)').matches; } catch (err) { return false; } };
   function setOpen(next) {
     open = next;
-    if (open) collapsed = false;
+    if (open && !narrowNow()) collapsed = false;
     paintHud();
   }
   hud.querySelector('#deckhud-collapse').onclick = e => {
     e.stopPropagation();
+    let narrow = false;
+    try { narrow = window.matchMedia('(max-width: 700px)').matches; } catch (err) { narrow = false; }
+    if (narrow) { collapsed = true; setOpen(!open); return; } // phone: one tap opens the full map
     collapsed = !collapsed;
     if (collapsed) open = false;
     paintHud();
@@ -905,7 +917,7 @@ function hindenburgMountDeckHud(plan) {
   pop.addEventListener('click', e => { if (e.target === pop) setOpen(false); });
   select.onchange = () => { chosen = select.value; paintHud(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
-  window.addEventListener('resize', () => { placePhotoHits(); hindenburgFitCaptions(); });
+  window.addEventListener('resize', () => { hindenburgExitStrip(); placePhotoHits(); hindenburgSettleHotspots(); if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); } hindenburgFitCaptions(); });
   const prevDraw = draw;
   draw = function () {
     if (view !== hindenburgViewNow) { hindenburgViewPrev = hindenburgViewNow; hindenburgViewNow = view; }
@@ -1013,6 +1025,140 @@ function hindenburgSyncForward() {
   const dest = n.forward && nodes[n.forward] ? n.forward : (door ? door.dest : '');
   button.disabled = !dest;
   button.dataset.dest = dest || '';
+}
+
+// ---- Hotspot layout: nothing overlaps, nothing hangs off the picture, and every exit has a labelled button. ----
+function hindenburgSettleHotspots() {
+  const paint = document.querySelector('#scene .paint');
+  if (!paint || !paint.classList.contains('has-art')) return;
+  const box = paint.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const GEO = ['left', 'top', 'width', 'height', 'right', 'bottom'];
+  const MIN = 24;
+  const els = [...paint.querySelectorAll('.photo-exit, .exit-hot, [data-person], .wash-toilet, .wash-curtain')];
+  els.forEach(el => {
+    if (el.dataset.settled && el.dataset.orig) {
+      const o = JSON.parse(el.dataset.orig);
+      GEO.forEach((k, i) => { el.style[k] = o[i]; });
+    }
+    delete el.dataset.settled;
+    delete el.dataset.orig;
+    el.removeAttribute('data-cropped');
+    el.style.pointerEvents = '';
+  });
+  const prio = el => {
+    if (el.hasAttribute('data-person')) return 4;
+    if (el.dataset.act || el.dataset.wash || el.dataset.sink || el.classList.contains('wash-toilet') || el.classList.contains('wash-curtain')) return 3;
+    if (/exit-lock/.test(el.className)) return 1;
+    return 2;
+  };
+  const rectOf = el => {
+    const b = el.getBoundingClientRect();
+    return {l: b.left - box.left, t: b.top - box.top, r: b.right - box.left, b: b.bottom - box.top};
+  };
+  const apply = (el, r) => {
+    if (!el.dataset.orig) el.dataset.orig = JSON.stringify(GEO.map(k => el.style[k]));
+    el.dataset.settled = '1';
+    el.style.left = r.l + 'px';
+    el.style.top = r.t + 'px';
+    el.style.width = Math.max(0, r.r - r.l) + 'px';
+    el.style.height = Math.max(0, r.b - r.t) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  };
+  const dead = el => { el.dataset.cropped = '1'; el.style.pointerEvents = 'none'; };
+  const movable = el => !el.hasAttribute('data-person') && getComputedStyle(el).transform === 'none';
+  const live = [];
+  els.forEach(el => {
+    const r = rectOf(el);
+    if (r.r - r.l <= 0 && r.b - r.t <= 0) return;
+    if (!movable(el)) { live.push({el, r, p: prio(el)}); return; }
+    const c = {l: Math.max(0, r.l), t: Math.max(0, r.t), r: Math.min(box.width, r.r), b: Math.min(box.height, r.b)};
+    if (c.l !== r.l || c.t !== r.t || c.r !== r.r || c.b !== r.b) {
+      if (c.r - c.l < MIN || c.b - c.t < MIN) { dead(el); return; }
+      apply(el, c);
+    }
+    live.push({el, r: c, p: prio(el)});
+  });
+  live.sort((a, b) => b.p - a.p);
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      const hi = live[i];
+      const lo = live[j];
+      if (lo.el.dataset.cropped) continue;
+      const a = lo.r;
+      const b = hi.r;
+      const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+      const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (w <= 0 || h <= 0) continue;
+      const area = w * h;
+      const small = Math.min((a.r - a.l) * (a.b - a.t), (b.r - b.l) * (b.b - b.t));
+      if (hi.p === lo.p && area < small * 0.2) continue;
+      if (!movable(lo.el)) continue;
+      const cand = [
+        {l: a.l, t: a.t, r: Math.min(a.r, b.l), b: a.b},
+        {l: Math.max(a.l, b.r), t: a.t, r: a.r, b: a.b},
+        {l: a.l, t: a.t, r: a.r, b: Math.min(a.b, b.t)},
+        {l: a.l, t: Math.max(a.t, b.b), r: a.r, b: a.b}
+      ].filter(c => c.r - c.l >= MIN && c.b - c.t >= MIN);
+      cand.sort((x, y) => (y.r - y.l) * (y.b - y.t) - (x.r - x.l) * (x.b - x.t));
+      if (!cand.length) { dead(lo.el); continue; }
+      apply(lo.el, cand[0]);
+      lo.r = cand[0];
+    }
+  }
+}
+
+function hindenburgExitStrip() {
+  const scene = document.getElementById('scene');
+  if (!scene) return;
+  let strip = document.getElementById('exitstrip');
+  if (!strip) {
+    strip = document.createElement('nav');
+    strip.id = 'exitstrip';
+    strip.setAttribute('aria-label', 'Exits');
+    scene.after(strip);
+  }
+  strip.textContent = '';
+  const labelOf = el => {
+    const l = [...el.children].find(c => c.classList && c.classList.contains('exit-label'));
+    return (l && l.textContent) || el.getAttribute('aria-label') || (el.dataset.move && nodes[el.dataset.move] ? nodes[el.dataset.move].name : '');
+  };
+  const seen = new Set();
+  let locked = null;
+  scene.querySelectorAll('.paint [data-move], .paint [data-gated], .paint [data-act="tourend"]').forEach(el => {
+    if (/exit-lock/.test(el.className)) { if (!locked) locked = el; return; }
+    const label = labelOf(el);
+    const key = (el.dataset.move || el.dataset.gated || el.dataset.act) + '|' + label;
+    if (!label || seen.has(key)) return;
+    seen.add(key);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => el.click();
+    strip.append(b);
+  });
+  if (locked) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'is-lock';
+    b.textContent = '🔒 Locked door';
+    b.onclick = () => locked.click();
+    strip.append(b);
+  }
+  strip.hidden = !strip.children.length;
+}
+
+// Desktop shows the exits strip only when a door could not be kept tappable in the picture.
+function hindenburgExitStripNeed() {
+  const strip = document.getElementById('exitstrip');
+  const scene = document.getElementById('scene');
+  if (!strip || !scene) return false;
+  const need = !!scene.querySelector('.paint [data-cropped]');
+  const was = strip.hasAttribute('data-need');
+  if (need === was) return false;
+  if (need) strip.setAttribute('data-need', '1'); else strip.removeAttribute('data-need');
+  return true;
 }
 
 function hindenburgExitLine() {
@@ -1776,6 +1922,49 @@ function hindenburgPlayClip(video, still, pack, mood) {
   showStill();
 }
 
+// New Voyage erases the save, so ask first.
+function hindenburgGuardNewGame() {
+  if (typeof document === 'undefined' || window.hindenburgNewGameGuard) return;
+  window.hindenburgNewGameGuard = true;
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest && e.target.closest('#newgame');
+    if (!btn || btn.dataset.confirmed === '1') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    let pop = document.getElementById('confirmpop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'confirmpop';
+      pop.innerHTML = '<div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmmsg"><p id="confirmmsg">Start a new voyage? This erases your saved progress.</p><div class="confirm-actions"><button type="button" id="confirmkeep">Keep my save</button><button type="button" id="confirmerase" class="danger">Erase and start over</button></div></div>';
+      document.body.append(pop);
+    }
+    pop.hidden = false;
+    pop.querySelector('#confirmkeep').onclick = () => { pop.hidden = true; };
+    pop.querySelector('#confirmerase').onclick = () => {
+      pop.hidden = true;
+      btn.dataset.confirmed = '1';
+      try { btn.click(); } finally { delete btn.dataset.confirmed; }
+    };
+    pop.querySelector('#confirmkeep').focus();
+  }, true);
+}
+if (typeof document !== 'undefined') hindenburgGuardNewGame();
+
+function hindenburgEndConversation() {
+  hindenburgStopBlink();
+  const stage = document.getElementById('cast-stage');
+  if (stage) {
+    const video = stage.querySelector('video');
+    try { if (video && video.pause) video.pause(); } catch (err) { /* no media in some hosts */ }
+    stage.hidden = true;
+  }
+  if (typeof who !== 'undefined') who = '';
+  const speaker = document.getElementById('speaker');
+  if (speaker) speaker.textContent = hindenburgSpeakLine();
+  if (typeof selected !== 'undefined') selected = '';
+  hindenburgBgmDuck(false);
+}
+
 function hindenburgOpenPortrait(name, mood) {
   const id = hindenburgCastId(name);
   const pack = (typeof CAST_PACK === 'undefined' ? null : CAST_PACK[id]) || null;
@@ -1792,12 +1981,23 @@ function hindenburgOpenPortrait(name, mood) {
     video.defaultMuted = true;
     video.setAttribute('playsinline', '');
     video.playsInline = true;
-    stage.append(still, video);
+    const backdrop = document.createElement('img');
+    backdrop.className = 'cast-backdrop';
+    backdrop.alt = '';
+    backdrop.setAttribute('aria-hidden', 'true');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.id = 'cast-close';
+    close.textContent = '✕ End conversation';
+    close.onclick = hindenburgEndConversation;
+    stage.append(backdrop, still, video, close);
     scene.append(stage);
   }
   stage.hidden = false;
-  const still = stage.querySelector('img');
+  const still = stage.querySelector('img:not(.cast-backdrop)');
   still.src = pack.portrait;
+  const back = stage.querySelector('.cast-backdrop');
+  if (back) back.src = pack.portrait;
   hindenburgPlayClip(stage.querySelector('video'), still, pack, mood || 'idle');
 }
 

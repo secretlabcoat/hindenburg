@@ -1,6 +1,6 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Hindenburg — Prototype</title><style>
 :root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#12100e;color:#eadcc4;font:16px Georgia,serif}.shell{max-width:1100px;margin:auto;padding:10px}.top{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 8px;color:#c9b38a}.top strong{letter-spacing:3px}.top button,.bottom button{background:#292019;color:#eadcc4;border:1px solid #9c7846;border-radius:4px;padding:9px;cursor:pointer}.scene{height:min(56vw,560px);min-height:300px;position:relative;overflow:hidden;border:7px ridge #8c6939;background:linear-gradient(180deg,#a7b6c7,#c4b5a2 58%,#5e4b3d 58%)}.sky{position:absolute;inset:0 0 42%;background:linear-gradient(#8098b5,#b9c9d8 65%,#f4d9b2)}.windows{position:absolute;inset:5% 3% 35%;display:flex;gap:8px;transform:skew(-5deg)}.window{flex:1;border:10px solid #726452;background:linear-gradient(#8fa8c3,#e3d4bd);box-shadow:inset 0 0 0 3px #c9b894;position:relative}.window:after{content:"";position:absolute;left:45%;top:0;height:100%;width:7px;background:#776653;transform:skew(-15deg)}.wall{position:absolute;inset:0;background:linear-gradient(90deg,#8c7866 0 11%,transparent 11% 88%,#8c7866 88%);pointer-events:none}.floor{position:absolute;inset:65% 0 0;background:repeating-linear-gradient(35deg,#594739,#594739 17px,#685242 18px,#685242 35px)}.table{position:absolute;bottom:13%;left:37%;width:25%;height:12%;background:radial-gradient(ellipse,#a98a63 0 55%,#4d3325 56%);border-radius:50%;box-shadow:0 17px 0 -8px #3b2d22}.chair{position:absolute;bottom:10%;width:17%;height:20%;border:9px solid #a1845b;border-radius:35% 35% 10% 10%;background:repeating-linear-gradient(90deg,#977d58 0 5px,#b39a70 6px 10px)}.chair.a{left:16%}.chair.b{right:14%}.person{position:absolute;bottom:22%;width:13%;height:45%;cursor:pointer;filter:drop-shadow(3px 5px 4px #382d2788)}.person:before{content:"";position:absolute;top:0;left:28%;width:44%;height:25%;border-radius:50% 50% 45% 45%;background:#d5ad8d;border-top:13px solid #45392e}.person:after{content:"";position:absolute;top:22%;left:8%;width:84%;height:75%;background:linear-gradient(90deg,#3b3a40,#777078,#38363c);clip-path:polygon(25% 0,75% 0,100% 100%,0 100%);border-radius:20%}.person.damina{left:23%}.person.damina:before{border-top:17px solid #564638}.person.damina:after{background:linear-gradient(90deg,#48382f,#877360,#4c3833)}.person.snardy{right:25%;height:34%;bottom:23%}.person.snardy:after{background:linear-gradient(90deg,#433f50,#827b8c,#454051)}.hotspot{position:absolute;bottom:5%;right:3%;background:#261c15d9;color:#f1dcac;border:1px solid #b48b52;padding:9px;cursor:pointer}.tag{position:absolute;top:10px;left:12px;padding:5px 10px;background:#231d17bf;color:#f5e2b9}.bottom{display:grid;grid-template-columns:135px minmax(0,1fr) 175px;gap:8px;margin-top:8px}.panel{border:5px ridge #8c6939;background:#211916;padding:10px;min-height:260px}.verbs{display:flex;flex-direction:column;gap:7px}.verbs button{width:100%}.dialogue{height:125px;overflow:auto;line-height:1.5}.dialogue p{margin:0 0 9px}.dialogue .you{color:#a9c6d4}.dialogue .npc{color:#f4dcad}.entry{display:flex;gap:6px;margin-top:8px}.entry input{min-width:0;flex:1;background:#100f0d;color:#fff;border:1px solid #a38352;padding:11px;font:16px Georgia}.entry button{min-width:72px}.inv{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}.item{border:1px solid #82613d;min-height:65px;display:flex;align-items:center;justify-content:center;font-size:29px;cursor:pointer}.item.selected{outline:2px solid #e6c47e}.small{font-size:12px;color:#bca783;margin-top:8px;line-height:1.4}.status{padding:8px 3px;color:#bca783;font-size:13px}.settings{display:none;margin:8px 0;padding:10px;border:1px solid #8c6939;background:#231b16}.settings.open{display:block}.settings input{width:100%;padding:9px;background:#100f0d;color:white;border:1px solid #80643f;margin:5px 0}.notice{font-size:13px;color:#e2bf87}@media(max-width:650px){.scene{min-height:275px}.bottom{grid-template-columns:85px 1fr;gap:5px}.panel{padding:7px;min-height:0}.verbs button{font-size:12px;padding:8px 2px}.inventory{grid-column:1 / -1}.inv{grid-template-columns:repeat(4,1fr)}.dialogue{height:150px}.person{width:19%}.person.damina{left:18%}.person.snardy{right:18%}}
-</style><style id="title-boot-style">html.title-booting #titleoverlay .titlecard{visibility:hidden}#title-boot{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 25%,#5b5146,#15110f 73%);display:flex;align-items:center;justify-content:center;padding:20px}#title-boot[hidden]{display:none!important}#title-boot .title-boot-card{width:min(360px,100%);border:6px ridge #b28a53;background:linear-gradient(#30261f,#130f0d);padding:28px 22px 24px;text-align:center;box-shadow:0 15px 50px #000}#title-boot .title-boot-kicker{letter-spacing:4px;color:#c4ab80;font-size:11px}#title-boot h1{font:clamp(28px,8vw,42px) Georgia,serif;letter-spacing:5px;color:#e7cf9f;margin:10px 0 16px}#title-boot p{color:#cbb792;margin:0 0 16px;font:16px Georgia,serif}#title-boot .title-boot-bar{height:6px;border:1px solid #a7834f;background:#1a1410;overflow:hidden}#title-boot .title-boot-fill{display:block;height:100%;width:35%;background:linear-gradient(90deg,#8a6840,#e7cf9f,#8a6840);background-size:200% 100%;animation:title-boot-slide 1.2s linear infinite}@keyframes title-boot-slide{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}</style><script>document.documentElement.classList.add("title-booting");setTimeout(function(){document.documentElement.classList.remove("title-booting");var b=document.getElementById("title-boot");if(b){b.hidden=true;b.setAttribute("aria-busy","false");}},10000);</script></head><body><div id="title-boot" role="status" aria-live="polite" aria-busy="true"><div class="title-boot-card"><div class="title-boot-kicker">AN ADVENTURE OUT OF TIME</div><h1>HINDENBURG</h1><p id="title-boot-label">Loading…</p><div class="title-boot-bar" aria-hidden="true"><span class="title-boot-fill"></span></div></div></div><main class="shell"><header class="top"><strong>HINDENBURG</strong><span id="clock">May 6, 1937 · Early evening</span><button id="settingsBtn">AI settings</button></header><div class="settings" id="settings"><div>Optional Cloudflare relay URL (the demo works offline with scripted responses):</div><input id="relay" placeholder="https://your-worker.workers.dev"><div class="notice">Do not enter an API key here. Connect only to a relay you control. The relay must support POST /talk.</div><button id="saveSettings">Save relay URL</button></div><section class="scene" id="scene"><div class="sky"></div><div class="windows"><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div></div><div class="wall"></div><div class="floor"></div><div class="chair a"></div><div class="chair b"></div><div class="table"></div><div class="person damina" data-person="Damina Vontette" title="Talk to Damina Vontette"></div><div class="person snardy" data-person="Snardy Vontette" title="Talk to Snardy Vontette"></div><div class="tag" id="room">Passenger Lounge</div><button class="hotspot" id="move">Go to promenade →</button></section><div class="bottom"><aside class="panel verbs"><button id="talk">Talk</button><button id="examine">Examine</button><button id="take">Take</button><button id="use">Use</button><button id="back">Return</button></aside><section class="panel"><div class="dialogue" id="log" aria-live="polite"></div><form class="entry" id="form"><input id="say" autocomplete="off" maxlength="350" placeholder="Type anything you want to say…" aria-label="What do you say?"><button type="submit">Speak</button></form><div class="small" id="speaker">Select a passenger to speak with them.</div></section><aside class="panel inventory"><strong>YOUR POSSESSIONS</strong><div class="inv" id="inv"><div class="item" data-item="Notebook" title="Notebook">📓</div><div class="item" data-item="Key" title="Key">🗝️</div><div class="item" data-item="Scrap of paper" title="Scrap of paper">📜</div><div class="item" data-item="Empty pocket" title="Empty pocket">·</div></div><div class="small" id="itemnote">Click an item to examine it.</div></aside></div><div class="status" id="status">Prototype · One lounge and promenade · Offline dialogue is scripted; live AI requires a compatible relay.</div></main><script>
+</style><style id="title-boot-style">html.title-booting #titleoverlay .titlecard{visibility:hidden}#title-boot{position:fixed;inset:0;z-index:200;background:radial-gradient(ellipse at 50% 25%,#5b5146,#15110f 73%);display:flex;align-items:center;justify-content:center;padding:20px}#title-boot[hidden]{display:none!important}#title-boot .title-boot-card{box-sizing:border-box;width:min(400px,100%);border:6px ridge #b28a53;background:linear-gradient(#30261f,#130f0d);padding:28px 32px 26px;text-align:center;box-shadow:0 15px 50px #000}#title-boot .title-boot-kicker{letter-spacing:4px;color:#c4ab80;font-size:11px}#title-boot h1{font:clamp(24px,7vw,36px) Georgia,serif;letter-spacing:4px;text-indent:4px;white-space:nowrap;color:#e7cf9f;margin:10px 0 16px}#title-boot p{color:#cbb792;margin:0 0 16px;font:16px Georgia,serif}#title-boot .title-boot-bar{height:6px;border:1px solid #a7834f;background:#1a1410;overflow:hidden}#title-boot .title-boot-fill{display:block;height:100%;width:35%;background:linear-gradient(90deg,#8a6840,#e7cf9f,#8a6840);background-size:200% 100%;animation:title-boot-slide 1.2s linear infinite}@keyframes title-boot-slide{0%{transform:translateX(-120%)}100%{transform:translateX(320%)}}</style><script>document.documentElement.classList.add("title-booting");setTimeout(function(){document.documentElement.classList.remove("title-booting");var b=document.getElementById("title-boot");if(b){b.hidden=true;b.setAttribute("aria-busy","false");}},10000);</script></head><body><div id="title-boot" role="status" aria-live="polite" aria-busy="true"><div class="title-boot-card"><div class="title-boot-kicker">AN ADVENTURE OUT OF TIME</div><h1>HINDENBURG</h1><p id="title-boot-label">Loading…</p><div class="title-boot-bar" aria-hidden="true"><span class="title-boot-fill"></span></div></div></div><main class="shell"><header class="top"><strong>HINDENBURG</strong><span id="clock">May 6, 1937 · Early evening</span><button id="settingsBtn">AI settings</button></header><div class="settings" id="settings"><div>Optional Cloudflare relay URL (the demo works offline with scripted responses):</div><input id="relay" placeholder="https://your-worker.workers.dev"><div class="notice">Do not enter an API key here. Connect only to a relay you control. The relay must support POST /talk.</div><button id="saveSettings">Save relay URL</button></div><section class="scene" id="scene"><div class="sky"></div><div class="windows"><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div><div class="window"></div></div><div class="wall"></div><div class="floor"></div><div class="chair a"></div><div class="chair b"></div><div class="table"></div><div class="person damina" data-person="Damina Vontette" title="Talk to Damina Vontette"></div><div class="person snardy" data-person="Snardy Vontette" title="Talk to Snardy Vontette"></div><div class="tag" id="room">Passenger Lounge</div><button class="hotspot" id="move">Go to promenade →</button></section><div class="bottom"><aside class="panel verbs"><button id="talk">Talk</button><button id="examine">Examine</button><button id="take">Take</button><button id="use">Use</button><button id="back">Return</button></aside><section class="panel"><div class="dialogue" id="log" aria-live="polite"></div><form class="entry" id="form"><input id="say" autocomplete="off" maxlength="350" placeholder="Type anything you want to say…" aria-label="What do you say?"><button type="submit">Speak</button></form><div class="small" id="speaker">Select a passenger to speak with them.</div></section><aside class="panel inventory"><strong>YOUR POSSESSIONS</strong><div class="inv" id="inv"><div class="item" data-item="Notebook" title="Notebook">📓</div><div class="item" data-item="Key" title="Key">🗝️</div><div class="item" data-item="Scrap of paper" title="Scrap of paper">📜</div><div class="item" data-item="Empty pocket" title="Empty pocket">·</div></div><div class="small" id="itemnote">Click an item to examine it.</div></aside></div><div class="status" id="status">Prototype · One lounge and promenade · Offline dialogue is scripted; live AI requires a compatible relay.</div></main><script>
 const $=s=>document.querySelector(s),log=$('#log');let room='lounge',who='',selected='',turns=0;const histories={};const beliefs={'Damina Vontette':{trust:0,claims:[]},'Snardy Vontette':{trust:0,claims:[]}};
 function line(name,msg,cls='npc'){const p=document.createElement('p');p.className=cls;const b=document.createElement('b');b.textContent=name+': ';p.append(b,document.createTextNode(msg));log.append(p);log.scrollTop=log.scrollHeight}
 function narrate(s){line('Narrator',s,'narrator')}
@@ -888,7 +888,7 @@ draw=function(){_draw10();scene.querySelectorAll('[data-wash]').forEach(el=>el.o
 .scene .paint.has-art [data-move]:before,.scene .paint.has-art [data-move]:after{content:none!important}
 .photo-exit span{position:absolute;left:50%;bottom:0;transform:translateX(-50%);background:#23190ee8;color:#f3e2c0;font:12px Georgia,serif;padding:3px 6px;white-space:nowrap;opacity:0;pointer-events:none}
 .photo-exit:hover span,.photo-exit:focus span{opacity:1}
-.scene .paint.has-art [data-person]{opacity:1!important;z-index:6;pointer-events:auto}
+.scene .paint.has-art [data-person]{opacity:1!important;z-index:7;pointer-events:auto}
 .scene .paint.has-art [data-person].in-photo{background:transparent}
 .scene .paint.has-art [data-person].in-photo:before,
 .scene .paint.has-art [data-person].in-photo:after{content:none!important;display:none!important}
@@ -969,7 +969,7 @@ window.HINDENBURG_ART=PACK;
 
 
 <style id="deck-hud">
-#deckhud{position:fixed;z-index:30;left:8px;top:96px;width:152px;box-sizing:border-box;background:#d6e6f5ee;color:#1c2430;border:2px solid #243044;padding:4px}
+#deckhud{position:fixed;z-index:25;left:8px;top:96px;width:152px;box-sizing:border-box;background:#d6e6f5ee;color:#1c2430;border:2px solid #243044;padding:4px}
 #deckhud.is-collapsed{width:48px}
 #deckhud.is-collapsed #deckhud-open{display:none}
 #deckhud-collapse{min-height:36px;width:100%;background:#243044;color:#f4efe6;border:0;font:12px Georgia,serif;margin-bottom:4px}
@@ -1059,7 +1059,7 @@ html,body{height:100%;overflow:hidden!important}
 .inv{grid-template-columns:repeat(6,minmax(0,1fr))!important}
 .item{height:36px!important}
 .actbtn{display:none!important}
-#scene .cast-figure{width:15%;height:42%;bottom:1%;top:auto;background:transparent!important;filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.18) saturate(0.9) brightness(0.94);z-index:6}
+#scene .cast-figure{width:15%;height:42%;bottom:1%;top:auto;background:transparent!important;filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.18) saturate(0.9) brightness(0.94);z-index:7}
 #scene .cast-figure.grade-warm{filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.18) saturate(0.9) brightness(0.94)}
 #scene .cast-figure.grade-sunset{filter:drop-shadow(0 10px 6px #120d0acc) sepia(0.32) saturate(1.05) brightness(0.96) hue-rotate(8deg)}
 #scene .cast-figure.grade-keel{filter:drop-shadow(0 10px 6px #1a1408cc) sepia(0.22) saturate(0.8) brightness(0.88) hue-rotate(12deg)}
@@ -1074,7 +1074,37 @@ html,body{height:100%;overflow:hidden!important}
 .cast-body{position:absolute;left:0;right:0;bottom:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;pointer-events:none;z-index:1}
 #cast-stage{position:absolute;inset:0;z-index:8;background:#140f0c;display:flex;align-items:center;justify-content:center}
 #cast-stage[hidden]{display:none!important}
-#cast-stage img,#cast-stage video{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+#cast-stage img,#cast-stage video{width:min(100%,640px);height:100%;object-fit:cover;object-position:center 18%;position:relative;z-index:1}
+#cast-stage img.cast-backdrop{position:absolute;inset:0;width:100%;height:100%;z-index:0;filter:blur(22px) brightness(.45);transform:scale(1.15)}
+#cast-close{position:absolute;top:8px;right:8px;z-index:3;min-height:44px;min-width:44px;padding:6px 14px;background:#23190ef0;color:#f6e7c8;border:1px solid #d4b483;font:15px Georgia,serif;cursor:pointer}
+.photo-exit[data-act="tourend"]{left:34%;width:32%;top:auto;bottom:4%;height:11%}
+.photo-exit[data-act="tourend"] .exit-label{opacity:1;bottom:50%;transform:translate(-50%,50%)}
+#exitstrip{display:none;flex:0 0 auto;gap:6px;flex-wrap:wrap;padding:0}
+#exitstrip button{flex:1 1 120px;min-height:44px;background:linear-gradient(#554331,#271c16);border:1px solid #b69563;color:#f5e4c6;border-radius:5px;padding:6px 10px;font:15px Georgia,serif}
+#exitstrip button.is-lock{flex:0 1 auto;opacity:.85}
+#exitstrip[data-need]:not([hidden]){display:flex}
+#exitline{padding-bottom:3px;border-bottom:1px solid #8c690f66;margin-bottom:3px}
+#log{-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 12px);mask-image:linear-gradient(to bottom,transparent 0,#000 12px)}
+#confirmpop{position:fixed;inset:0;z-index:150;background:#0c0a08cc;display:flex;align-items:center;justify-content:center;padding:16px}
+#confirmpop[hidden]{display:none!important}
+#confirmpop .confirm-card{background:#241910;color:#f6e7c8;border:3px solid #d4b483;width:min(380px,calc(100vw - 32px));padding:16px;font:16px Georgia,serif}
+#confirmpop .confirm-card p{margin:0 0 14px}
+#confirmpop .confirm-actions{display:flex;gap:10px;flex-wrap:wrap}
+#confirmpop button{flex:1 1 140px;min-height:44px;background:#243044;color:#f4efe6;border:0;font:15px Georgia,serif;padding:8px 12px}
+#confirmpop button.danger{background:#6b2a1e}
+@media(max-width:700px){
+  #exitstrip:not([hidden]){display:flex}
+  #settingsBtn,#soundbtn{min-height:44px;min-width:44px}
+  #deckhud{width:auto;top:84px}
+  #deckhud.is-collapsed{width:auto}
+  #deckhud-collapse{min-height:44px;min-width:56px;margin:0;padding:0 10px}
+  #deckpop{z-index:50}
+  #guideskip,.examine-actions button,#examineclose,#deckpop-close,#deckhud-deck{min-height:44px}
+  .item,#closeNotebook,#closeInventory{min-height:44px}
+  #navleft,#navforward,#navright,#navback,#say,#form button,#form .entry button{min-height:44px;min-width:44px}
+  #examineuse,#examineshow,#examineclose,.examine-actions button{min-width:56px;min-height:44px}
+  .wash-toilet{min-width:44px}
+}
 @media(min-width:750px){
   .bottom{grid-template-columns:88px minmax(0,1fr) 210px!important}
   .inventory{grid-column:auto;max-height:none;overflow:visible}
@@ -1552,7 +1582,7 @@ function hindenburgLocked() {
   if (holding === 'Key' && hindenburgHasItem('Key')) {
     narrate('You try the brass key. It does not fit this lock.');
   } else if (door && !window.hindenburgUnlocked[view] && hindenburgHasItem(door.item)) {
-    narrate('It\'s locked. The brass key in your pocket might fit: select it from your items, then tap the door.');
+    narrate('It\'s locked. The brass key in your pocket might fit: open the key in your items and press Use, then tap the door.');
   } else {
     narrate('It\'s locked.');
   }
@@ -1932,6 +1962,10 @@ function hindenburgMountDeckHud(plan) {
       const el = paint.querySelector('[data-move="' + key + '"], [data-wash="' + key + '"], [data-gated="' + key + '"]');
       if (!el) return;
       const r = spec[key];
+      delete el.dataset.settled;
+      delete el.dataset.orig;
+      el.removeAttribute('data-cropped');
+      el.style.pointerEvents = '';
       el.style.left = (offX + r[0] * imgW * scale) + 'px';
       el.style.top = (offY + r[1] * imgH * scale) + 'px';
       el.style.width = (r[2] * imgW * scale) + 'px';
@@ -1961,13 +1995,17 @@ function hindenburgMountDeckHud(plan) {
     if (!started || !plan.nodes[view]) return;
     ensureExits();
     hindenburgSceneActions();
+    hindenburgExitStrip();
     placePhotoHits();
+    hindenburgSettleHotspots();
+    if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); }
     placeVectorHits();
     hindenburgFitCaptions();
     const meta = plan.nodes[view];
     const place = plan.places[meta.place];
     if (!chosen || !open) chosen = place.deck;
     select.value = chosen;
+    if (narrowNow()) collapsed = true; // phone: only the Map button, which opens the full map
     hud.classList.toggle('is-collapsed', collapsed);
     hud.querySelector('#deckhud-collapse').setAttribute('aria-expanded', String(!collapsed));
     hud.querySelector('#deckhud-collapse').textContent = collapsed ? 'Map' : 'Hide';
@@ -1984,13 +2022,17 @@ function hindenburgMountDeckHud(plan) {
       wirePopupDoors();
     }
   }
+  const narrowNow = () => { try { return window.matchMedia('(max-width: 700px)').matches; } catch (err) { return false; } };
   function setOpen(next) {
     open = next;
-    if (open) collapsed = false;
+    if (open && !narrowNow()) collapsed = false;
     paintHud();
   }
   hud.querySelector('#deckhud-collapse').onclick = e => {
     e.stopPropagation();
+    let narrow = false;
+    try { narrow = window.matchMedia('(max-width: 700px)').matches; } catch (err) { narrow = false; }
+    if (narrow) { collapsed = true; setOpen(!open); return; } // phone: one tap opens the full map
     collapsed = !collapsed;
     if (collapsed) open = false;
     paintHud();
@@ -2000,7 +2042,7 @@ function hindenburgMountDeckHud(plan) {
   pop.addEventListener('click', e => { if (e.target === pop) setOpen(false); });
   select.onchange = () => { chosen = select.value; paintHud(); };
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && open) setOpen(false); });
-  window.addEventListener('resize', () => { placePhotoHits(); hindenburgFitCaptions(); });
+  window.addEventListener('resize', () => { hindenburgExitStrip(); placePhotoHits(); hindenburgSettleHotspots(); if (hindenburgExitStripNeed()) { placePhotoHits(); hindenburgSettleHotspots(); } hindenburgFitCaptions(); });
   const prevDraw = draw;
   draw = function () {
     if (view !== hindenburgViewNow) { hindenburgViewPrev = hindenburgViewNow; hindenburgViewNow = view; }
@@ -2108,6 +2150,140 @@ function hindenburgSyncForward() {
   const dest = n.forward && nodes[n.forward] ? n.forward : (door ? door.dest : '');
   button.disabled = !dest;
   button.dataset.dest = dest || '';
+}
+
+// ---- Hotspot layout: nothing overlaps, nothing hangs off the picture, and every exit has a labelled button. ----
+function hindenburgSettleHotspots() {
+  const paint = document.querySelector('#scene .paint');
+  if (!paint || !paint.classList.contains('has-art')) return;
+  const box = paint.getBoundingClientRect();
+  if (!box.width || !box.height) return;
+  const GEO = ['left', 'top', 'width', 'height', 'right', 'bottom'];
+  const MIN = 24;
+  const els = [...paint.querySelectorAll('.photo-exit, .exit-hot, [data-person], .wash-toilet, .wash-curtain')];
+  els.forEach(el => {
+    if (el.dataset.settled && el.dataset.orig) {
+      const o = JSON.parse(el.dataset.orig);
+      GEO.forEach((k, i) => { el.style[k] = o[i]; });
+    }
+    delete el.dataset.settled;
+    delete el.dataset.orig;
+    el.removeAttribute('data-cropped');
+    el.style.pointerEvents = '';
+  });
+  const prio = el => {
+    if (el.hasAttribute('data-person')) return 4;
+    if (el.dataset.act || el.dataset.wash || el.dataset.sink || el.classList.contains('wash-toilet') || el.classList.contains('wash-curtain')) return 3;
+    if (/exit-lock/.test(el.className)) return 1;
+    return 2;
+  };
+  const rectOf = el => {
+    const b = el.getBoundingClientRect();
+    return {l: b.left - box.left, t: b.top - box.top, r: b.right - box.left, b: b.bottom - box.top};
+  };
+  const apply = (el, r) => {
+    if (!el.dataset.orig) el.dataset.orig = JSON.stringify(GEO.map(k => el.style[k]));
+    el.dataset.settled = '1';
+    el.style.left = r.l + 'px';
+    el.style.top = r.t + 'px';
+    el.style.width = Math.max(0, r.r - r.l) + 'px';
+    el.style.height = Math.max(0, r.b - r.t) + 'px';
+    el.style.right = 'auto';
+    el.style.bottom = 'auto';
+  };
+  const dead = el => { el.dataset.cropped = '1'; el.style.pointerEvents = 'none'; };
+  const movable = el => !el.hasAttribute('data-person') && getComputedStyle(el).transform === 'none';
+  const live = [];
+  els.forEach(el => {
+    const r = rectOf(el);
+    if (r.r - r.l <= 0 && r.b - r.t <= 0) return;
+    if (!movable(el)) { live.push({el, r, p: prio(el)}); return; }
+    const c = {l: Math.max(0, r.l), t: Math.max(0, r.t), r: Math.min(box.width, r.r), b: Math.min(box.height, r.b)};
+    if (c.l !== r.l || c.t !== r.t || c.r !== r.r || c.b !== r.b) {
+      if (c.r - c.l < MIN || c.b - c.t < MIN) { dead(el); return; }
+      apply(el, c);
+    }
+    live.push({el, r: c, p: prio(el)});
+  });
+  live.sort((a, b) => b.p - a.p);
+  for (let i = 0; i < live.length; i++) {
+    for (let j = i + 1; j < live.length; j++) {
+      const hi = live[i];
+      const lo = live[j];
+      if (lo.el.dataset.cropped) continue;
+      const a = lo.r;
+      const b = hi.r;
+      const w = Math.min(a.r, b.r) - Math.max(a.l, b.l);
+      const h = Math.min(a.b, b.b) - Math.max(a.t, b.t);
+      if (w <= 0 || h <= 0) continue;
+      const area = w * h;
+      const small = Math.min((a.r - a.l) * (a.b - a.t), (b.r - b.l) * (b.b - b.t));
+      if (hi.p === lo.p && area < small * 0.2) continue;
+      if (!movable(lo.el)) continue;
+      const cand = [
+        {l: a.l, t: a.t, r: Math.min(a.r, b.l), b: a.b},
+        {l: Math.max(a.l, b.r), t: a.t, r: a.r, b: a.b},
+        {l: a.l, t: a.t, r: a.r, b: Math.min(a.b, b.t)},
+        {l: a.l, t: Math.max(a.t, b.b), r: a.r, b: a.b}
+      ].filter(c => c.r - c.l >= MIN && c.b - c.t >= MIN);
+      cand.sort((x, y) => (y.r - y.l) * (y.b - y.t) - (x.r - x.l) * (x.b - x.t));
+      if (!cand.length) { dead(lo.el); continue; }
+      apply(lo.el, cand[0]);
+      lo.r = cand[0];
+    }
+  }
+}
+
+function hindenburgExitStrip() {
+  const scene = document.getElementById('scene');
+  if (!scene) return;
+  let strip = document.getElementById('exitstrip');
+  if (!strip) {
+    strip = document.createElement('nav');
+    strip.id = 'exitstrip';
+    strip.setAttribute('aria-label', 'Exits');
+    scene.after(strip);
+  }
+  strip.textContent = '';
+  const labelOf = el => {
+    const l = [...el.children].find(c => c.classList && c.classList.contains('exit-label'));
+    return (l && l.textContent) || el.getAttribute('aria-label') || (el.dataset.move && nodes[el.dataset.move] ? nodes[el.dataset.move].name : '');
+  };
+  const seen = new Set();
+  let locked = null;
+  scene.querySelectorAll('.paint [data-move], .paint [data-gated], .paint [data-act="tourend"]').forEach(el => {
+    if (/exit-lock/.test(el.className)) { if (!locked) locked = el; return; }
+    const label = labelOf(el);
+    const key = (el.dataset.move || el.dataset.gated || el.dataset.act) + '|' + label;
+    if (!label || seen.has(key)) return;
+    seen.add(key);
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = label;
+    b.onclick = () => el.click();
+    strip.append(b);
+  });
+  if (locked) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'is-lock';
+    b.textContent = '🔒 Locked door';
+    b.onclick = () => locked.click();
+    strip.append(b);
+  }
+  strip.hidden = !strip.children.length;
+}
+
+// Desktop shows the exits strip only when a door could not be kept tappable in the picture.
+function hindenburgExitStripNeed() {
+  const strip = document.getElementById('exitstrip');
+  const scene = document.getElementById('scene');
+  if (!strip || !scene) return false;
+  const need = !!scene.querySelector('.paint [data-cropped]');
+  const was = strip.hasAttribute('data-need');
+  if (need === was) return false;
+  if (need) strip.setAttribute('data-need', '1'); else strip.removeAttribute('data-need');
+  return true;
 }
 
 function hindenburgExitLine() {
@@ -2871,6 +3047,49 @@ function hindenburgPlayClip(video, still, pack, mood) {
   showStill();
 }
 
+// New Voyage erases the save, so ask first.
+function hindenburgGuardNewGame() {
+  if (typeof document === 'undefined' || window.hindenburgNewGameGuard) return;
+  window.hindenburgNewGameGuard = true;
+  document.addEventListener('click', e => {
+    const btn = e.target && e.target.closest && e.target.closest('#newgame');
+    if (!btn || btn.dataset.confirmed === '1') return;
+    e.stopImmediatePropagation();
+    e.preventDefault();
+    let pop = document.getElementById('confirmpop');
+    if (!pop) {
+      pop = document.createElement('div');
+      pop.id = 'confirmpop';
+      pop.innerHTML = '<div class="confirm-card" role="alertdialog" aria-modal="true" aria-labelledby="confirmmsg"><p id="confirmmsg">Start a new voyage? This erases your saved progress.</p><div class="confirm-actions"><button type="button" id="confirmkeep">Keep my save</button><button type="button" id="confirmerase" class="danger">Erase and start over</button></div></div>';
+      document.body.append(pop);
+    }
+    pop.hidden = false;
+    pop.querySelector('#confirmkeep').onclick = () => { pop.hidden = true; };
+    pop.querySelector('#confirmerase').onclick = () => {
+      pop.hidden = true;
+      btn.dataset.confirmed = '1';
+      try { btn.click(); } finally { delete btn.dataset.confirmed; }
+    };
+    pop.querySelector('#confirmkeep').focus();
+  }, true);
+}
+if (typeof document !== 'undefined') hindenburgGuardNewGame();
+
+function hindenburgEndConversation() {
+  hindenburgStopBlink();
+  const stage = document.getElementById('cast-stage');
+  if (stage) {
+    const video = stage.querySelector('video');
+    try { if (video && video.pause) video.pause(); } catch (err) { /* no media in some hosts */ }
+    stage.hidden = true;
+  }
+  if (typeof who !== 'undefined') who = '';
+  const speaker = document.getElementById('speaker');
+  if (speaker) speaker.textContent = hindenburgSpeakLine();
+  if (typeof selected !== 'undefined') selected = '';
+  hindenburgBgmDuck(false);
+}
+
 function hindenburgOpenPortrait(name, mood) {
   const id = hindenburgCastId(name);
   const pack = (typeof CAST_PACK === 'undefined' ? null : CAST_PACK[id]) || null;
@@ -2887,12 +3106,23 @@ function hindenburgOpenPortrait(name, mood) {
     video.defaultMuted = true;
     video.setAttribute('playsinline', '');
     video.playsInline = true;
-    stage.append(still, video);
+    const backdrop = document.createElement('img');
+    backdrop.className = 'cast-backdrop';
+    backdrop.alt = '';
+    backdrop.setAttribute('aria-hidden', 'true');
+    const close = document.createElement('button');
+    close.type = 'button';
+    close.id = 'cast-close';
+    close.textContent = '✕ End conversation';
+    close.onclick = hindenburgEndConversation;
+    stage.append(backdrop, still, video, close);
     scene.append(stage);
   }
   stage.hidden = false;
-  const still = stage.querySelector('img');
+  const still = stage.querySelector('img:not(.cast-backdrop)');
   still.src = pack.portrait;
+  const back = stage.querySelector('.cast-backdrop');
+  if (back) back.src = pack.portrait;
   hindenburgPlayClip(stage.querySelector('video'), still, pack, mood || 'idle');
 }
 
