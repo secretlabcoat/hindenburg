@@ -66,7 +66,7 @@ $('#form').onsubmit=async e=>{e.preventDefault()
   const th=thinkingLine(n)
   try{const data=await postRelay('/talk',{npc:NPC_IDS[n],line:s,trust:st.trust,phase:gamePhase(),claims:st.claims,heard:heardFor(n),history:st.history.slice(-40)},45000)
     if(data.fallback||typeof data.reply!=='string'||!data.reply.trim())throw Error('AI busy')
-    th.remove();line(n,data.reply)
+    th.remove();try{window.hindenburgReplyMood=data.mood||'';line(n,data.reply)}finally{window.hindenburgReplyMood=''}
     st.history.push({who:'player',text:s},{who:'npc',text:data.reply})
     {const d=Number(data.trust_delta)||0;st.trust=Math.max(0,Math.min(100,st.trust+Math.round(d>0?d*3:d*2)))}
     if(data.claim&&!st.claims.includes(data.claim)){st.claims.push(data.claim);st.claims=st.claims.slice(-6)}
